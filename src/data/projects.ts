@@ -317,7 +317,7 @@ const clearing: Project = {
   // From Ben (interview, December 2026), paraphrased.
   howIBuiltIt: {
     delegated:
-      'The agent wrote none of its own code; its contribution was requirements. Asked what it would change about its source, it named its context window and file writing. Of the repository’s 29 commits, 27 are mine, one is Claude’s through a pull request, and one is a merge. The two December hardening commits were made with a Claude coding session, which also did the review that found the four ways to break the tool-use invariant.',
+      'The agent contributed to its own development. Shown its source and asked what it would change, it named its context window and file writing. Of the repository’s 29 commits, 27 are mine, one is Claude’s through a pull request, and one is a merge. The two December hardening commits were made with a Claude coding session, which also did the review that found the four ways to break the tool-use invariant.',
     decided:
       'The design calls were mine: budget as soft guidance the agent sees, with a hard stop only at the account; levers exposed in the system prompt rather than enforced in code; a default wake cadence, with the agent’s own choice as a one-time override; identity kept out of consolidation; and, after the cursor bug, rewinding the cursor so the backlog was read rather than written off.',
     verified:
