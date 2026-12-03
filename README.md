@@ -70,6 +70,8 @@ npm run build        # type-check + prerender + check:dist
 npm run test:e2e     # Playwright, after a build (first run: npx playwright install chromium)
 ```
 
+The end-to-end tests start their own `wrangler dev` on port 8789 with separate local state (`.wrangler/e2e-state`), so they never touch the development Worker on 8787 that Vite forwards `/api/*` to. They never reuse a running server: if something still holds 8789, the run fails instead of testing a stale Worker.
+
 `npm run check:dist` verifies the built site: every expected page exists and no others do; every page has a unique title, meta description, Open Graph tags, and a canonical link (or `noindex`); no placeholders and no inline scripts or styles (the CSP forbids them); the sitemap lists exactly the indexable pages; and every line of B-Bot's knowledge document appears on a page.
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, type-check, a freshness check of the generated Worker types, unit tests, build and `check:dist` on every pull request and on pushes to `development` and `main`.

@@ -34,7 +34,7 @@ export default defineConfig({
     /* Maximum time each action such as `click()` can take. Defaults to 0 (no limit). */
     actionTimeout: 0,
     /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: 'http://127.0.0.1:8787',
+    baseURL: 'http://127.0.0.1:8789',
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
@@ -96,11 +96,15 @@ export default defineConfig({
   /**
    * Test the built site through the real Worker runtime (wrangler dev), so the
    * prerendered HTML, _headers (including the CSP) and 404 handling are all real.
-   * Build first: npm run build. Reuses a wrangler dev already running on 8787.
+   * Build first: npm run build.
+   *
+   * Port 8789 and separate local state keep tests apart from development
+   * (`wrangler dev` on 8787, where Vite sends /api/*). No reuse: if a leftover
+   * server holds the port, the run fails loudly instead of testing a stale one.
    */
   webServer: {
-    command: 'npx wrangler dev --port 8787 --ip 127.0.0.1',
-    url: 'http://127.0.0.1:8787',
-    reuseExistingServer: true,
+    command: 'npx wrangler dev --port 8789 --ip 127.0.0.1 --persist-to .wrangler/e2e-state',
+    url: 'http://127.0.0.1:8789',
+    reuseExistingServer: false,
   },
 })

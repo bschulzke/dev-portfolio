@@ -269,7 +269,7 @@ textarea:focus-visible,
   list-style: none;
 }
 
-.bbot-entries li {
+.bbot-entries > li {
   margin: 0.5rem 0;
 }
 
@@ -282,6 +282,25 @@ textarea:focus-visible,
 .bbot-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.bbot-reply {
+  overflow-wrap: anywhere;
+}
+
+.bbot-panel .bbot-reply p,
+.bbot-reply ul,
+.bbot-reply ol {
+  margin: 0 0 0.5rem;
+}
+
+.bbot-reply ul,
+.bbot-reply ol {
+  padding-left: 1.25rem;
+}
+
+.bbot-panel .bbot-reply > :last-child {
+  margin-bottom: 0;
 }
 
 .bbot-entry--user .bbot-text {

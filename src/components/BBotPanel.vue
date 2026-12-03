@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
+import BBotReply from '@/components/BBotReply.vue'
 import BBotText from '@/components/BBotText.vue'
 import { useBBot } from '@/composables/useBBot'
 import { bbot } from '@/data/bbot'
@@ -119,7 +120,11 @@ onMounted(async () => {
           <span class="bbot-who">{{ entry.role === 'user' ? 'You' : 'B-Bot' }}</span>
           <p v-if="entry.role === 'user'" class="bbot-text">{{ entry.content }}</p>
           <template v-else>
-            <p v-if="entry.content" class="bbot-text"><BBotText :text="entry.content" /></p>
+            <BBotReply
+              v-if="entry.content"
+              :text="entry.content"
+              :streaming="entry.state === 'streaming'"
+            />
             <p v-if="entry.state === 'streaming' && !entry.content" class="bbot-muted">Thinking…</p>
             <p v-if="entry.state === 'truncated'" class="bbot-muted">(Reply cut short.)</p>
             <p v-if="entry.error" class="bbot-error"><BBotText :text="entry.error" /></p>

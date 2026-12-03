@@ -7,6 +7,7 @@ import { reactive, readonly } from 'vue'
 import { bbot } from '@/data/bbot'
 
 import { BBotError, startSession, streamReply, type ChatMessage, type Fetch } from './api'
+import { plainText } from './markdown'
 import type { HumanCheck } from './turnstile'
 
 export interface Entry {
@@ -133,7 +134,7 @@ export function createConversation(deps: ConversationDeps) {
         reply.content += chunk
       })
       reply.state = truncated ? 'truncated' : 'done'
-      state.announcement = `B-Bot: ${reply.content}${truncated ? ' (Reply cut short.)' : ''}`
+      state.announcement = `B-Bot: ${plainText(reply.content)}${truncated ? ' (Reply cut short.)' : ''}`
       if (state.questionsAsked >= bbot.limits.maxTurns) {
         end('This conversation has reached its limit. Start a new one to keep asking.', true)
       } else {

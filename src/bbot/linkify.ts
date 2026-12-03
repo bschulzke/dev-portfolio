@@ -10,8 +10,8 @@ export type ReplyToken =
   | { kind: 'email'; text: string; href: string }
 
 const LINK = /(https?:\/\/[^\s<>"'`]+)|([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g
-/** Punctuation that ends a sentence rather than a URL. */
-const TRAILING = /[.,;:!?)\]}'"’”]+$/
+/** Punctuation (and emphasis markers) that end a sentence rather than a URL. */
+const TRAILING = /[.,;:!?)\]}'"’”*_]+$/
 
 export function linkify(text: string, siteOrigin: string): ReplyToken[] {
   const tokens: ReplyToken[] = []
