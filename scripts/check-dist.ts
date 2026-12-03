@@ -101,7 +101,28 @@ if (!existsSync(sitemapFile)) {
   }
 }
 
-// 4. Deployment files.
+// 4. SVGs (diagrams): accessible, and nothing the CSP would block.
+const textFiles = allFiles(dist).filter((f) => /\.(html|svg|xml|txt)$/.test(f))
+for (const full of textFiles.filter((f) => f.endsWith('.svg'))) {
+  const file = relative(dist, full).replaceAll('\\', '/')
+  const svg = readFileSync(full, 'utf8')
+  if (!/<title[\s>]/.test(svg)) problems.push(`${file}: SVG has no <title>`)
+  if (/<script[\s>]/i.test(svg)) problems.push(`${file}: SVG contains a <script>`)
+  if (/<style[\s>]/i.test(svg)) problems.push(`${file}: SVG contains a <style> (use attributes)`)
+}
+
+// 5. Privacy: nothing from The Clearing's private files may appear in the site.
+const forbidden = ['kernel.ts', 'consolidation.ts', 'agent/consolidation', '.env']
+for (const full of textFiles) {
+  const text = readFileSync(full, 'utf8')
+  for (const word of forbidden) {
+    if (text.includes(word)) {
+      problems.push(`${relative(dist, full).replaceAll('\\', '/')}: contains "${word}"`)
+    }
+  }
+}
+
+// 6. Deployment files.
 for (const file of ['robots.txt', '_headers', '.assetsignore', '404.html']) {
   if (!existsSync(join(dist, file))) problems.push(`missing ${file}`)
 }

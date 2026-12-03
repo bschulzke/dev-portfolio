@@ -5,6 +5,10 @@ import { usePageMeta } from '@/composables/usePageMeta'
 import { filled, filledItems } from '@/data/todo'
 import type { Project } from '@/data/types'
 
+import BlockRenderer from './BlockRenderer.vue'
+import InlineText from './InlineText.vue'
+import SourceLink from './SourceLink.vue'
+
 const props = defineProps<{ project: Project }>()
 
 usePageMeta(() => ({
@@ -60,20 +64,26 @@ const links = computed(() => filledItems(props.project.links))
       </template>
     </figure>
 
+    <figure v-for="diagram in project.diagrams ?? []" :key="diagram.src" class="diagram">
+      <img :src="diagram.src" :alt="diagram.alt" :width="diagram.width" :height="diagram.height" />
+      <figcaption><InlineText :text="diagram.description" /></figcaption>
+    </figure>
+
     <section v-if="deepDive" aria-labelledby="deep-dive-title">
       <h2 id="deep-dive-title">{{ deepDive.title }}</h2>
-      <p>{{ deepDive.summary }}</p>
-      <p v-for="(paragraph, i) in deepDiveBody" :key="i">{{ paragraph }}</p>
+      <p><InlineText :text="deepDive.summary" /></p>
+      <BlockRenderer :blocks="deepDiveBody" />
     </section>
 
     <section v-if="project.facts.length || project.stories.length" aria-labelledby="details-title">
       <h2 id="details-title">Details</h2>
       <ul v-if="project.facts.length">
-        <li v-for="fact in project.facts" :key="fact">{{ fact }}</li>
+        <li v-for="fact in project.facts" :key="fact"><InlineText :text="fact" /></li>
       </ul>
       <template v-for="story in project.stories" :key="story.title">
         <h3>{{ story.title }}</h3>
-        <p>{{ story.summary }}</p>
+        <p><InlineText :text="story.summary" /></p>
+        <p v-if="story.source"><SourceLink :source="story.source" /></p>
       </template>
     </section>
 
@@ -81,7 +91,8 @@ const links = computed(() => filledItems(props.project.links))
       <h2 id="features-title">Features</h2>
       <template v-for="feature in project.features" :key="feature.title">
         <h3>{{ feature.title }}</h3>
-        <p>{{ feature.summary }}</p>
+        <p><InlineText :text="feature.summary" /></p>
+        <p v-if="feature.source"><SourceLink :source="feature.source" /></p>
       </template>
     </section>
 
@@ -89,20 +100,20 @@ const links = computed(() => filledItems(props.project.links))
       <h2 id="how-title">How I built it</h2>
       <dl>
         <dt>Delegated</dt>
-        <dd>{{ howIBuiltIt.delegated }}</dd>
+        <dd><InlineText :text="howIBuiltIt.delegated" /></dd>
         <dt>Decided</dt>
-        <dd>{{ howIBuiltIt.decided }}</dd>
+        <dd><InlineText :text="howIBuiltIt.decided" /></dd>
         <dt>Verified</dt>
-        <dd>{{ howIBuiltIt.verified }}</dd>
+        <dd><InlineText :text="howIBuiltIt.verified" /></dd>
         <dt>Where the AI was wrong</dt>
-        <dd>{{ howIBuiltIt.aiWasWrong }}</dd>
+        <dd><InlineText :text="howIBuiltIt.aiWasWrong" /></dd>
       </dl>
     </section>
 
     <section v-if="weaknesses.length" aria-labelledby="weaknesses-title">
       <h2 id="weaknesses-title">Weaknesses and what I’d do differently</h2>
       <ul>
-        <li v-for="weakness in weaknesses" :key="weakness">{{ weakness }}</li>
+        <li v-for="weakness in weaknesses" :key="weakness"><InlineText :text="weakness" /></li>
       </ul>
     </section>
 
@@ -113,6 +124,13 @@ const links = computed(() => filledItems(props.project.links))
           <a :href="link.href">{{ link.label }}</a>
         </li>
       </ul>
+      <p v-if="project.factsAsOf" class="facts-as-of">
+        Code facts on this page were checked against commit
+        <a :href="`https://github.com/${project.factsAsOf.repo}/tree/${project.factsAsOf.sha}`"
+          ><code>{{ project.factsAsOf.sha.slice(0, 7) }}</code></a
+        >
+        ({{ project.factsAsOf.checked }}).
+      </p>
     </section>
   </article>
 </template>

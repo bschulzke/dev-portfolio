@@ -9,6 +9,7 @@
     "build-only": "vite-ssg build",
     "check:dist": "node scripts/check-dist.ts",
     "check:lint": "oxlint . && eslint .",
+    "check:sources": "node scripts/check-sources.ts",
     "preview": "vite preview",
     "preview:worker": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",

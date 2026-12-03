@@ -67,14 +67,54 @@ export interface Resume {
   pdfPath: Pending<string>
 }
 
+/** A pinned location in a public GitHub repository. Renders as a permalink. */
+export interface SourceRef {
+  /** "owner/name", e.g. "bschulzke/timer-server". */
+  repo: string
+  /** Full 40-character commit SHA, so the link never drifts. */
+  sha: string
+  path: string
+  /** Inclusive line range, e.g. [223, 233]. */
+  lines?: [number, number]
+}
+
+/**
+ * Rich content for deep dives. Text supports inline `code` written with
+ * backticks and nothing else, so content never becomes raw HTML.
+ */
+export type Block =
+  | { type: 'p'; text: string }
+  | { type: 'list'; items: string[] }
+  | { type: 'code'; lang: string; code: string; caption: string; source?: SourceRef }
+  | { type: 'figure'; src: string; alt: string; caption: string; width: number; height: number }
+
 export interface Story {
   title: string
   summary: string
+  source?: SourceRef
 }
 
 export interface DeepDive extends Story {
-  /** The full story, one paragraph per entry (written in build step 2). */
-  body: Pending<string[]>
+  /** The full story (written in build step 2). */
+  body: Pending<Block[]>
+}
+
+export interface Diagram {
+  /** Path under public/, e.g. "/diagrams/loop-timer.svg". */
+  src: string
+  alt: string
+  /** Longer text description, so the page reads fully without the image. */
+  description: string
+  width: number
+  height: number
+}
+
+/** The commit that code facts on a page were checked against. */
+export interface FactsAsOf {
+  repo: string
+  sha: string
+  /** e.g. "December 2026". */
+  checked: string
 }
 
 export interface HowIBuiltIt {
@@ -117,6 +157,8 @@ export interface Project {
   /** Key facts and numbers, each from Ben or from the code. */
   facts: string[]
   media: Pending<Media>
+  diagrams?: Diagram[]
+  factsAsOf?: FactsAsOf
   deepDive: Pending<DeepDive>
   stories: Story[]
   features: Story[]
