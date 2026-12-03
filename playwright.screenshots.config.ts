@@ -1,0 +1,24 @@
+import { defineConfig, devices } from '@playwright/test'
+
+/**
+ * `npm run screenshots`: every route at 390 px and 1280 px, light and dark,
+ * saved to screenshots/ (git-ignored), with the axe scan and the sideways-
+ * scroll check on each. Fails on serious or critical axe violations or any
+ * sideways scrolling at 390 px. Chromium only.
+ */
+export default defineConfig({
+  testDir: './e2e',
+  testMatch: 'screenshots.capture.ts',
+  outputDir: 'test-results/screenshots',
+  reporter: [['list']],
+  fullyParallel: true,
+  use: {
+    ...devices['Desktop Chrome'],
+    baseURL: 'http://127.0.0.1:8789',
+  },
+  webServer: {
+    command: 'npx wrangler dev --port 8789 --ip 127.0.0.1 --persist-to .wrangler/e2e-state',
+    url: 'http://127.0.0.1:8789',
+    reuseExistingServer: false,
+  },
+})

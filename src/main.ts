@@ -2,6 +2,7 @@ import { ViteSSG } from 'vite-ssg'
 
 import App from './App.vue'
 import { routes } from './router'
+import './styles/tokens.css'
 import './styles/base.css'
 
 // vite-ssg prerenders every route at build time and hydrates on the client.

@@ -67,8 +67,21 @@ npm run type-check   # vue-tsc across app, tests, Node scripts and the Worker
 npm run types:worker # regenerate worker/worker-configuration.d.ts after editing wrangler.jsonc
 npx vitest run       # unit tests
 npm run build        # type-check + prerender + check:dist
-npm run test:e2e     # Playwright, after a build (first run: npx playwright install chromium)
+npm run test:e2e     # builds (build:e2e), then Playwright (first run: npx playwright install chromium)
+npm run screenshots  # every route at 390 and 1280 px, light and dark, into screenshots/ (git-ignored), with axe
+npm run check:prerender # same as check:dist: titles, descriptions, Open Graph, canonical links, sitemap
 ```
+
+**Design checks.** These run in CI against whichever design is active:
+
+- **Contrast** (unit test, `src/styles/__tests__/contrast.spec.ts`): every token pair in `src/styles/contrast-pairs.ts`, and every `--syntax-*` colour on the code background, meets WCAG AA in light and dark (4.5:1 text, 3:1 focus rings and control borders). Colours live only in `src/styles/tokens.css`.
+- **Browser checks** (`e2e/quality.spec.ts`, against `npm run build:e2e`, which shows B-Bot's launcher):
+  - axe reports no serious or critical violations on any route, in light or dark;
+  - no route scrolls sideways at 390 px;
+  - case-study text measures 55–80 characters a line at 1280 px (the target is about 60–75);
+  - a keyboard-focused link and button show a focus ring at least 2 px wide with 3:1 contrast.
+
+`npm run screenshots` runs axe and the sideways-scroll check too, and also saves focus-ring shots of a link and the B-Bot launcher.
 
 The end-to-end tests start their own `wrangler dev` on port 8789 with separate local state (`.wrangler/e2e-state`), so they never touch the development Worker on 8787 that Vite forwards `/api/*` to. They never reuse a running server: if something still holds 8789, the run fails instead of testing a stale Worker.
 

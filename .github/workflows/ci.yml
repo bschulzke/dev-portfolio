@@ -49,3 +49,34 @@ jobs:
 
       - name: Check built site
         run: npm run check:dist
+
+  browser:
+    name: Browser checks (axe, layout, focus)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # The production build with B-Bot's launcher shown, so the checks cover it.
+      - name: Build for browser checks
+        run: npm run build:e2e
+
+      # Fails on serious or critical axe violations (every route, light and
+      # dark), sideways scrolling at 390 px, case-study line length outside
+      # 55–80 characters, or a missing keyboard focus ring.
+      - name: Browser checks
+        run: npx playwright test --project=chromium --reporter=list

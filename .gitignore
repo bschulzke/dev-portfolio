@@ -46,3 +46,6 @@ __screenshots__/
 
 test-results/
 playwright-report/
+
+# npm run screenshots output
+/screenshots/

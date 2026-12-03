@@ -1,0 +1,43 @@
+/*
+ * Design tokens: every colour, plus the type scale and spacing, as CSS custom
+ * properties. Components use only these names, so a design direction is one
+ * file. src/styles/__tests__/contrast.spec.ts checks the colour pairs listed
+ * in src/styles/contrast-pairs.ts against WCAG AA, in light and dark.
+ *
+ * Colours must be hex (#rgb or #rrggbb) so the contrast test can read them.
+ * A dark theme goes in `@media (prefers-color-scheme: dark) { :root { … } }`;
+ * until a design direction is chosen there is none, and dark mode shows the
+ * light tokens.
+ */
+:root {
+  --color-bg: #ffffff;
+  --color-text: #1a1a1a;
+  --color-muted: #555555;
+  --color-link: #0645ad;
+  --color-focus: #b45309;
+  --color-error: #b91c1c;
+  /* Hairlines and dividers: decorative, not checked. */
+  --color-rule: #dddddd;
+  /* Boundaries of controls (text inputs, the chat panel): checked at 3:1. */
+  --color-control-border: #78716c;
+  --color-surface: #f5f5f4;
+  --color-code-bg: #f5f5f4;
+  --color-notice-bg: #fff7ed;
+  --color-button-bg: #1a1a1a;
+  --color-button-text: #ffffff;
+  /* Disabled controls are exempt from WCAG contrast; not checked. */
+  --color-disabled-bg: #e7e5e4;
+  --color-disabled-border: #d6d3d1;
+  --color-disabled-text: #555555;
+  --color-panel-border: #a8a29e;
+  --shadow-raised: 0 2px 8px rgb(0 0 0 / 0.25);
+  --shadow-panel: 0 4px 16px rgb(0 0 0 / 0.2);
+
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --line-height-body: 1.6;
+  /* Widest a column of running text may be: about 70 characters a line. */
+  --measure: 32rem;
+
+  color-scheme: light;
+}
