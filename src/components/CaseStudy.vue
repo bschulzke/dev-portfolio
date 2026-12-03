@@ -92,6 +92,7 @@ const links = computed(() => filledItems(props.project.links))
         <h3>{{ story.title }}</h3>
         <p><InlineText :text="story.summary" /></p>
         <p v-if="story.source"><SourceLink :source="story.source" /></p>
+        <BlockRenderer v-if="story.excerpts" :blocks="story.excerpts" />
       </template>
     </section>
 
@@ -101,6 +102,7 @@ const links = computed(() => filledItems(props.project.links))
         <h3>{{ feature.title }}</h3>
         <p><InlineText :text="feature.summary" /></p>
         <p v-if="feature.source"><SourceLink :source="feature.source" /></p>
+        <BlockRenderer v-if="feature.excerpts" :blocks="feature.excerpts" />
       </template>
     </section>
 

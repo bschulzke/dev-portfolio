@@ -6,5 +6,7 @@ defineProps<{ source: SourceRef }>()
 </script>
 
 <template>
-  <a :href="permalink(source)">Source: {{ sourceLabel(source) }}</a>
+  <!-- A private repository would only give visitors a 404, so it is never linked. -->
+  <span v-if="source.private" class="source-private">From {{ sourceLabel(source) }}</span>
+  <a v-else :href="permalink(source)">Source: {{ sourceLabel(source) }}</a>
 </template>

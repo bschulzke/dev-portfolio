@@ -24,6 +24,7 @@ defineProps<{ blocks: Block[] }>()
       <figcaption>
         <InlineText :text="block.caption" />
         <template v-if="block.source"> · <SourceLink :source="block.source" /> </template>
+        <template v-if="block.redacted?.length"> · Edited to remove a private name.</template>
       </figcaption>
     </figure>
 

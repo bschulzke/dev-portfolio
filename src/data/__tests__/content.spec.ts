@@ -28,6 +28,12 @@ describe('permalink', () => {
   it('labels the source with a short SHA', () => {
     expect(sourceLabel(ref)).toBe('server.mjs, lines 223–233 (bf250dd)')
   })
+
+  it('says when a source is in a private repository', () => {
+    expect(sourceLabel({ ...ref, private: true })).toBe(
+      'server.mjs, lines 223–233 (bf250dd, private repository)',
+    )
+  })
 })
 
 describe('parseInline', () => {

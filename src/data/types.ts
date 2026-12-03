@@ -76,6 +76,8 @@ export interface SourceRef {
   path: string
   /** Inclusive line range, e.g. [223, 233]. */
   lines?: [number, number]
+  /** A private repository: label the source but never link to it. */
+  private?: boolean
 }
 
 /**
@@ -85,13 +87,26 @@ export interface SourceRef {
 export type Block =
   | { type: 'p'; text: string }
   | { type: 'list'; items: string[] }
-  | { type: 'code'; lang: string; code: string; caption: string; source?: SourceRef }
+  | {
+      type: 'code'
+      lang: string
+      code: string
+      caption: string
+      source?: SourceRef
+      /**
+       * Source line numbers edited in the excerpt (e.g. to remove a private name).
+       * check:sources skips them; the caption says the excerpt was edited.
+       */
+      redacted?: number[]
+    }
   | { type: 'figure'; src: string; alt: string; caption: string; width: number; height: number }
 
 export interface Story {
   title: string
   summary: string
   source?: SourceRef
+  /** Annotated code excerpts shown under the summary. */
+  excerpts?: Block[]
 }
 
 export interface DeepDive extends Story {
@@ -161,7 +176,8 @@ export interface Project {
   role: Pending<string>
   /** Key facts and numbers, each from Ben or from the code. */
   facts: string[]
-  media: Pending<Media>
+  /** Omitted when the page has no screenshot, video or embed (diagrams carry the visual). */
+  media?: Pending<Media>
   diagrams?: Diagram[]
   factsAsOf?: FactsAsOf
   deepDive: Pending<DeepDive>

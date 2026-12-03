@@ -80,6 +80,23 @@ describe('privacy', () => {
   const forbidden = ['kernel.ts', 'consolidation.ts', '.env']
   const dataDir = fileURLToPath(new URL('..', import.meta.url))
 
+  it('every source reference on The Clearing page is marked private, so none is linked', () => {
+    const clearing = projects.find((p) => p.slug === 'the-clearing')
+    const dive = filled(clearing?.deepDive)
+    const blocks = [
+      ...(filled(dive?.body) ?? []),
+      ...[...(clearing?.stories ?? []), ...(clearing?.features ?? [])].flatMap(
+        (s) => s.excerpts ?? [],
+      ),
+    ]
+    const sources = blocks.flatMap((b) => (b.type === 'code' && b.source ? [b.source] : []))
+    expect(sources.length).toBeGreaterThan(0)
+    // Path included so a failure names the excerpt.
+    for (const { path, private: isPrivate } of sources) {
+      expect({ path, isPrivate }).toEqual({ path, isPrivate: true })
+    }
+  })
+
   it('no data file names a private file of The Clearing', () => {
     const files = readdirSync(dataDir).filter((f) => f.endsWith('.ts'))
     expect(files.length).toBeGreaterThan(0)

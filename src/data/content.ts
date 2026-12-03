@@ -8,14 +8,18 @@ export function permalink(ref: SourceRef): string {
   return from === to ? `${base}#L${from}` : `${base}#L${from}-L${to}`
 }
 
-/** Short label for a source link, e.g. "server.mjs, lines 223–233 (bf250dd)". */
+/**
+ * Short label for a source link, e.g. "server.mjs, lines 223–233 (bf250dd)".
+ * A private source says so: "src/agent/cycle.ts, lines 23–38 (7c9daae, private repository)".
+ */
 export function sourceLabel(ref: SourceRef): string {
   const where = ref.lines
     ? ref.lines[0] === ref.lines[1]
       ? `, line ${ref.lines[0]}`
       : `, lines ${ref.lines[0]}–${ref.lines[1]}`
     : ''
-  return `${ref.path}${where} (${ref.sha.slice(0, 7)})`
+  const sha = ref.sha.slice(0, 7)
+  return `${ref.path}${where} (${ref.private ? `${sha}, private repository` : sha})`
 }
 
 export interface InlineSegment {
