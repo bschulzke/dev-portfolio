@@ -33,8 +33,8 @@ const links = computed(() => filledItems(props.project.links))
 </script>
 
 <template>
-  <article>
-    <header>
+  <article class="case-study">
+    <header class="case-study__header">
       <p class="eyebrow">{{ project.name }}</p>
       <h1>{{ project.headline }}</h1>
       <p class="lede">{{ project.summary }}</p>
@@ -44,7 +44,7 @@ const links = computed(() => filledItems(props.project.links))
 
     <section aria-labelledby="stack-title">
       <h2 id="stack-title">Stack and role</h2>
-      <ul class="inline-list">
+      <ul class="inline-list tag-list">
         <li v-for="item in project.stack" :key="item">{{ item }}</li>
       </ul>
       <p v-if="role">{{ role }}</p>

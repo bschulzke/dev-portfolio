@@ -1,7 +1,7 @@
 // Reads colour tokens out of a token CSS file and measures WCAG contrast.
 // Used by the contrast unit test and the design-direction report.
 
-import { contrastPairs } from './contrast-pairs'
+import { contrastPairs } from './contrast-pairs.ts'
 
 export type Theme = 'light' | 'dark'
 export type Tokens = Map<string, string>
@@ -35,7 +35,8 @@ export function parseTokens(source: string): Record<Theme, Tokens> {
   while (i < css.length) {
     const open = css.indexOf('{', i)
     if (open === -1) break
-    const selector = css.slice(i, open).trim()
+    // Statements such as @import end with ';' and come before the selector.
+    const selector = css.slice(i, open).split(';').pop()!.trim()
     const { body, end } = blockBody(css, open)
     if (selector === ':root') declarations(body, light)
     else if (/^@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)$/.test(selector)) {

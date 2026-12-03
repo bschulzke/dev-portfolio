@@ -8,7 +8,7 @@ import { checkPairs, contrast, parseTokens, resolve } from '../token-css'
 // Vitest runs from the project root.
 const tokensFile = join(process.cwd(), 'src/styles/tokens.css')
 
-describe('active design tokens', () => {
+describe('design tokens', () => {
   const results = checkPairs(readFileSync(tokensFile, 'utf8'))
 
   it.each(results.map((r) => [`${r.theme}: ${r.use} (${r.fg} on ${r.bg})`, r] as const))(
@@ -31,6 +31,7 @@ describe('token-css', () => {
   it('reads dark overrides and follows var() references', () => {
     const { light, dark } = parseTokens(`
       /* comment { with braces } */
+      @import 'font.css';
       :root { --a: #fff; --b: var(--a); }
       @media (prefers-color-scheme: dark) { :root { --a: #000; } }
       .other { --a: #f00; }
@@ -42,7 +43,7 @@ describe('token-css', () => {
   it('fails loudly on a missing token or a non-hex colour', () => {
     expect(() => checkPairs(':root { --color-text: #000; }')).toThrow(/not defined/)
     const allTokens = readFileSync(tokensFile, 'utf8').replace(
-      '--color-text: #1a1a1a',
+      '--color-text: #221d17',
       '--color-text: black',
     )
     expect(() => checkPairs(allTokens)).toThrow(/Not a hex colour/)

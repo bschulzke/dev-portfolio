@@ -11,7 +11,8 @@ export default defineConfig({
   testMatch: 'screenshots.capture.ts',
   outputDir: 'test-results/screenshots',
   reporter: [['list']],
-  fullyParallel: true,
+  // Two at a time: a full parallel run crashed browser tabs on a dev machine.
+  workers: 2,
   use: {
     ...devices['Desktop Chrome'],
     baseURL: 'http://127.0.0.1:8789',

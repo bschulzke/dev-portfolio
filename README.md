@@ -72,7 +72,9 @@ npm run screenshots  # every route at 390 and 1280 px, light and dark, into scre
 npm run check:prerender # same as check:dist: titles, descriptions, Open Graph, canonical links, sitemap
 ```
 
-**Design checks.** These run in CI against whichever design is active:
+**Design.** "Technical journal": Source Serif 4 for text and Source Code Pro for code and labels (both OFL-1.1, self-hosted through Fontsource, since the CSP allows fonts only from the site itself), warm paper and ink with one oxblood accent, and a dark theme that follows the system setting. All tokens are in `src/styles/tokens.css`; page styles in `src/styles/base.css` use only tokens.
+
+**Design checks.** These run in CI:
 
 - **Contrast** (unit test, `src/styles/__tests__/contrast.spec.ts`): every token pair in `src/styles/contrast-pairs.ts`, and every `--syntax-*` colour on the code background, meets WCAG AA in light and dark (4.5:1 text, 3:1 focus rings and control borders). Colours live only in `src/styles/tokens.css`.
 - **Browser checks** (`e2e/quality.spec.ts`, against `npm run build:e2e`, which shows B-Bot's launcher):

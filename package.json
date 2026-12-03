@@ -28,6 +28,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.16.0",
+    "@fontsource-variable/source-code-pro": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^5.3.1",
     "@unhead/vue": "^2.1.19",
     "vite-ssg": "28.3.0",
     "vue": "^3.5.42",

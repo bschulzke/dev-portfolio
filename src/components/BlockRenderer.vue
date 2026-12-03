@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { highlight } from '@/code/highlight'
 import type { Block } from '@/data/types'
 
 import InlineText from './InlineText.vue'
@@ -17,7 +18,9 @@ defineProps<{ blocks: Block[] }>()
 
     <figure v-else-if="block.type === 'code'" class="code-block">
       <!-- tabindex: long lines scroll sideways, so keyboard users must be able to focus it. -->
-      <pre tabindex="0"><code :data-lang="block.lang">{{ block.code }}</code></pre>
+      <!-- One line: whitespace inside <pre> is significant. -->
+      <!-- prettier-ignore -->
+      <pre tabindex="0"><code :data-lang="block.lang"><span v-for="(token, t) in highlight(block.code, block.lang)" :key="t" :class="token.kind === 'plain' ? undefined : `tok-${token.kind}`">{{ token.text }}</span></code></pre>
       <figcaption>
         <InlineText :text="block.caption" />
         <template v-if="block.source"> · <SourceLink :source="block.source" /> </template>

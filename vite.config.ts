@@ -31,6 +31,8 @@ export default defineConfig({
   },
   build: {
     outDir,
+    // Never inline fonts as data: URLs: the CSP allows fonts only from 'self'.
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
   },
   // In development, /api/* goes to `wrangler dev` (B-Bot's Worker) on port 8787.
   server: {

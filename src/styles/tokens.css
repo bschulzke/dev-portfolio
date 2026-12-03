@@ -1,43 +1,137 @@
 /*
  * Design tokens: every colour, plus the type scale and spacing, as CSS custom
- * properties. Components use only these names, so a design direction is one
- * file. src/styles/__tests__/contrast.spec.ts checks the colour pairs listed
- * in src/styles/contrast-pairs.ts against WCAG AA, in light and dark.
+ * properties. Components use only these names. src/styles/__tests__/contrast.spec.ts
+ * checks the colour pairs listed in src/styles/contrast-pairs.ts, and every
+ * --syntax-* colour on the code background, against WCAG AA in light and dark.
  *
  * Colours must be hex (#rgb or #rrggbb) so the contrast test can read them.
- * A dark theme goes in `@media (prefers-color-scheme: dark) { :root { … } }`;
- * until a design direction is chosen there is none, and dark mode shows the
- * light tokens.
+ * The dark theme goes in `@media (prefers-color-scheme: dark) { :root { … } }`.
+ *
+ * Direction: "Technical journal". A serif for long reading, set like a
+ * well-edited engineering essay: warm paper, ink, one oxblood accent, hairline
+ * rules, monospace labels. Fonts: Source Serif 4 and Source Code Pro (OFL-1.1),
+ * self-hosted through Fontsource because the CSP allows fonts only from 'self'.
  */
+@import '@fontsource-variable/source-serif-4/opsz.css';
+@import '@fontsource-variable/source-serif-4/opsz-italic.css';
+@import '@fontsource-variable/source-code-pro/wght.css';
+
 :root {
-  --color-bg: #ffffff;
-  --color-text: #1a1a1a;
-  --color-muted: #555555;
-  --color-link: #0645ad;
-  --color-focus: #b45309;
-  --color-error: #b91c1c;
-  /* Hairlines and dividers: decorative, not checked. */
-  --color-rule: #dddddd;
-  /* Boundaries of controls (text inputs, the chat panel): checked at 3:1. */
-  --color-control-border: #78716c;
-  --color-surface: #f5f5f4;
-  --color-code-bg: #f5f5f4;
-  --color-notice-bg: #fff7ed;
-  --color-button-bg: #1a1a1a;
-  --color-button-text: #ffffff;
-  /* Disabled controls are exempt from WCAG contrast; not checked. */
-  --color-disabled-bg: #e7e5e4;
-  --color-disabled-border: #d6d3d1;
-  --color-disabled-text: #555555;
-  --color-panel-border: #a8a29e;
-  --shadow-raised: 0 2px 8px rgb(0 0 0 / 0.25);
-  --shadow-panel: 0 4px 16px rgb(0 0 0 / 0.2);
+  --color-bg: #fbf8f2;
+  --color-text: #221d17;
+  --color-muted: #5e554a;
+  --color-link: #8c1d18;
+  --color-accent: #8c1d18;
+  --color-focus: #1f5fae;
+  --color-error: #b3261e;
+  --color-rule: #ddd3c4;
+  --color-control-border: #8a7f70;
+  --color-surface: #f1ebe0;
+  --color-card-bg: #fbf8f2;
+  --color-code-bg: #f3eee5;
+  --color-notice-bg: #f8ecd9;
+  --color-diagram-bg: #ffffff;
+  --color-button-bg: #221d17;
+  --color-button-text: #fbf8f2;
+  --color-disabled-bg: #ebe4d8;
+  --color-disabled-border: #d9cfbf;
+  --color-disabled-text: #6b6256;
+  --color-panel-border: #b8ad9c;
+  --shadow-raised: 0 1px 3px rgb(34 29 23 / 0.3);
+  --shadow-panel: 0 3px 12px rgb(34 29 23 / 0.18);
 
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
-  --line-height-body: 1.6;
-  /* Widest a column of running text may be: about 70 characters a line. */
-  --measure: 32rem;
+  --syntax-keyword: #8c1d18;
+  --syntax-string: #2f6b3a;
+  --syntax-number: #7a4a00;
+  --syntax-comment: #665d51;
+  --code-comment-style: italic;
+  --syntax-function: #1f4f8f;
 
-  color-scheme: light;
+  --font-body: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+  --font-heading: var(--font-body);
+  --font-mono: 'Source Code Pro Variable', ui-monospace, Consolas, monospace;
+  --font-size-root: 112.5%;
+  --line-height-body: 1.65;
+  --step--1: 0.85rem;
+  --step-1: 1.3rem;
+  --step-2: 1.3rem;
+  --step-3: 1.75rem;
+  --step-4: 2.6rem;
+  --heading-weight: 600;
+  --heading-tracking: -0.01em;
+  --heading-line-height: 1.15;
+  --label-font: var(--font-mono);
+  --label-size: 0.72rem;
+  --label-transform: uppercase;
+  --label-tracking: 0.1em;
+  --code-size: 0.82em;
+  --link-underline-thickness: 1px;
+  --link-underline-offset: 0.2em;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.25rem;
+  --space-6: 3.5rem;
+  --page-width: 44rem;
+  --measure: 33rem;
+  --radius: 0;
+  --header-rule-width: 2px;
+  --section-rule-width: 1px;
+  --card-padding: 0;
+  --card-border-width: 0;
+  --code-accent: var(--color-accent);
+  --code-accent-width: 3px;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #16130f;
+    --color-text: #ece5d8;
+    --color-muted: #b5aa99;
+    --color-link: #f2a28f;
+    --color-accent: #f2a28f;
+    --color-focus: #8cb8f0;
+    --color-error: #ff8f85;
+    --color-rule: #3a332a;
+    --color-control-border: #8f8473;
+    --color-surface: #221d17;
+    --color-card-bg: #16130f;
+    --color-code-bg: #1f1b16;
+    --color-notice-bg: #2a2116;
+    --color-diagram-bg: #f7f4ee;
+    --color-button-bg: #ece5d8;
+    --color-button-text: #16130f;
+    --color-disabled-bg: #2a251f;
+    --color-disabled-border: #3a332a;
+    --color-disabled-text: #9a8f80;
+    --color-panel-border: #5a5045;
+    --shadow-raised: 0 1px 3px rgb(0 0 0 / 0.6);
+    --shadow-panel: 0 3px 12px rgb(0 0 0 / 0.5);
+
+    --syntax-keyword: #f2a28f;
+    --syntax-string: #a8d5a2;
+    --syntax-number: #e8c07a;
+    --syntax-comment: #a0968a;
+    --syntax-function: #9cc3f0;
+  }
+}
+
+/* A journal's touches: small-caps masthead, italic standfirsts. */
+.site-name {
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  font-size: 1.15rem;
+}
+
+.project-card__headline {
+  font-style: italic;
+  font-weight: 400;
+}
+
+.case-study__header .lede {
+  font-style: italic;
 }
