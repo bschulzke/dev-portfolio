@@ -187,7 +187,7 @@ const clearing: Project = {
     'The project asks whether an LLM agent can keep continuity across months of interrupted execution, which is why identity is held separately from the history it compresses.',
   status: {
     text: 'Running unattended since June 21, 2026',
-    asOf: todo('Ben: date the service was last confirmed running (and optional dated cycle count)'),
+    asOf: 'December 2, 2026, its 88th cycle',
   },
   stack: ['TypeScript', 'Node 22', 'Docker', 'Anthropic Messages API', 'Discord REST API v10'],
   role: 'Solo project.',
@@ -198,19 +198,69 @@ const clearing: Project = {
     'Spend is tracked per turn across input, cache-write, cache-read and output tokens plus web-search requests. Prompt caching is not enabled yet, so the cache classes are currently zero.',
     'Checkpoints are written atomically: a temp file, then a rename.',
     'Two deployments run from one codebase, configured by environment. Tool definitions are built by a factory because their descriptions include per-deployment config.',
+    'The repository is private, so this page describes the code rather than linking to it.',
   ],
-  media: todo('Ben: architecture diagram image'),
+  // No screenshot: the diagram below is the page's visual.
+  media: todo('optional: annotated code excerpts, once Ben supplies snippets checked as safe'),
+  diagrams: [
+    {
+      src: '/diagrams/the-clearing.svg',
+      alt: 'Architecture: one agent process in Docker talks to Discord and to the Anthropic Messages API, and saves its state to a checkpoint on disk.',
+      description:
+        'One agent process runs in Docker on a 1 vCPU / 1 GB droplet. A scheduler wakes it between 30 minutes and 7 days after it last slept. A hand-rolled tool-use loop talks to the Anthropic Messages API on one side and to Discord’s REST API on the other, where a second, separately configured instance shares the channel. Around the loop sit layered context limits, a guard that keeps every `tool_use` paired with its `tool_result`, cost accounting the agent sees at every wake, and an identity held separately from the history it compresses. State is saved to a checkpoint on disk with atomic writes and periodic backups.',
+      width: 760,
+      height: 420,
+    },
+  ],
   deepDive: {
     title: 'The read cursor with two owners',
     summary:
-      'The position in the message stream lived in two places, the checkpoint and a derived state file, and it advanced from the post-filter list, so filtered messages were acknowledged without being delivered. The symptom: told thirty messages had arrived, then read zero.',
-    body: todo('step 2: deep-dive story'),
+      'The position in the message stream had two owners, and it advanced from the filtered list, so a filtered message could be counted as read without ever being delivered. The symptom: an instance was told thirty messages had arrived, then read zero. The cause is traced; the bug is defused but not yet fixed.',
+    body: [
+      {
+        type: 'p',
+        text: 'Each instance reads its Discord channel when it wakes. A read cursor, the ID of the last message it has taken in, decides what counts as new: the loop counts the messages after the cursor, and the tool that reads Discord fetches them.',
+      },
+      {
+        type: 'p',
+        text: 'The symptom came from the agent itself. The second instance reported in the channel that it had been told thirty messages had arrived, and had then read zero. I found the cause by reading the two code paths side by side, and confirmed it from the stored cursor: a Discord message ID is a snowflake with a timestamp inside, and decoding it showed the cursor sitting at the head of the channel.',
+      },
+      {
+        type: 'p',
+        text: 'There were two defects, and they compound. First, the cursor had two owners. The loop holds the authoritative value in memory, advances it, and saves it in the checkpoint. But the tool that reads Discord can’t see the loop’s variable, so the loop also writes the cursor, as it stood at the start of the cycle, to a separate state file for the tool to read: a file used to pass a value between two modules of the same process. The two copies agree when a cycle starts and drift apart whenever one write happens without the other, such as a crash between them.',
+      },
+      {
+        type: 'p',
+        text: 'The second instance hit a quieter version. Its cursor was `undefined`, `JSON.stringify` dropped the key, and the state file became `{}`. The tool then asked Discord for the newest 50 messages with no cursor at all, instead of everything after the cursor.',
+      },
+      {
+        type: 'p',
+        text: 'Second, the cursor advanced from the wrong list. Messages come back from Discord newest first; they are filtered, reversed into reading order, and the new cursor is taken from the last message of the filtered list. So a dropped message older than the newest survivor ends up behind the cursor: consumed, never delivered. For example, with four new messages, oldest first:',
+      },
+      {
+        type: 'list',
+        items: [
+          'Human, bot, human, bot arrive after the cursor.',
+          'The filter drops both bot messages.',
+          'The cursor moves to the second human message, the newest one that survived.',
+          'The first bot message is now behind the cursor: counted as read, never delivered. The last one is still ahead of it, so it isn’t lost.',
+        ],
+      },
+      {
+        type: 'p',
+        text: 'What that loses depends on the filter. On the older code it dropped every bot, including the other instance, which is how the second instance lost part of a real conversation with the first. Since the filter fix described below, it drops only an instance’s own messages, which it never needs, so the bug is largely defused.',
+      },
+      {
+        type: 'p',
+        text: 'It isn’t fixed. The state file still has its own writer and reader, the checkpoint still holds the authoritative copy, and none of the test suites touches the cursor. A real fix would pass the cursor to the tool directly and advance it from the messages Discord returned rather than the ones the filter kept.',
+      },
+    ],
   },
   stories: [
     {
       title: 'One invariant, four ways to break it',
       summary:
-        'The Messages API requires every assistant tool_use to be followed by a matching tool_result. A code review found four paths that could save a context breaking that rule: output truncated mid-tool-call, end_cycle not being the last tool call, a tool throwing, and the context refusing the results message. Any one would make every later cycle fail on its first API call, indefinitely, with only log lines to show for it. One function now enforces the invariant before every API call, before every checkpoint save and after loading, repairing with explicit error results, so an already-damaged checkpoint heals itself. Tool exceptions became error results instead of crashes.',
+        'The Messages API requires every assistant `tool_use` to be followed by a matching `tool_result`. A review by Claude found four paths that could save a context breaking that rule: output cut off at `max_tokens` in the middle of a `tool_use`, tool calls after `end_cycle` being skipped, a tool throwing, and the context refusing the tool-results message. Any one would make every later cycle fail on its first API call, indefinitely, with only log lines to show for it. One function now enforces the invariant before every API call, before every checkpoint save and after loading, repairing with explicit error results, so an already-damaged checkpoint heals itself. Tool exceptions became error results instead of crashes, and each of the four paths has its own named test.',
     },
     {
       title: 'Recovery that refuses to forget',
@@ -220,12 +270,12 @@ const clearing: Project = {
     {
       title: 'The filter that hid a second agent',
       summary:
-        'A !m.author.bot filter silently hid the second agent instance’s messages. Fixed by comparing identities against a cached /users/@me.',
+        'A `!m.author.bot` filter silently hid each instance’s messages from the other. Fixed by comparing identities against a cached `/users/@me`, so an instance now drops only its own messages.',
     },
     {
       title: 'The output cap and the null wake time',
       summary:
-        'The stop_reason branch handled only end_turn, so hitting the output cap left a null wake time. The first diagnosis was wrong; the logs disproved it.',
+        'One cycle ended with no wake time set. The first diagnosis, that the process had been killed, was wrong: the log showed the cycle completing and exiting normally. The real cause was a turn that hit exactly 4,096 output tokens: its `max_tokens` stop reason fell through a branch that handled only `end_turn`.',
     },
     {
       title: 'A missing pricing row',
@@ -235,7 +285,7 @@ const clearing: Project = {
     {
       title: 'Self-redeployment, designed but not built',
       summary:
-        'A mounted Docker socket was rejected in favour of a host-side supervisor design: sentinel-file signalling and an automatic git reset --hard rollback. The supervisor is designed, not built.',
+        'A mounted Docker socket was rejected in favor of a host-side supervisor design: sentinel-file signaling and an automatic `git reset --hard` rollback. The supervisor is designed, not built.',
     },
   ],
   features: [
@@ -264,15 +314,25 @@ const clearing: Project = {
       summary: 'File access is contained by checking the resolved path.',
     },
   ],
-  howIBuiltIt: todo('step 2: How I built it'),
+  // From Ben (interview, December 2026), paraphrased.
+  howIBuiltIt: {
+    delegated:
+      'The agent wrote none of its own code; its contribution was requirements. Asked what it would change about its source, it named its context window and file writing. Of the repository’s 29 commits, 27 are mine, one is Claude’s through a pull request, and one is a merge. The two December hardening commits were made with a Claude coding session, which also did the review that found the four ways to break the tool-use invariant.',
+    decided:
+      'The design calls were mine: budget as soft guidance the agent sees, with a hard stop only at the account; levers exposed in the system prompt rather than enforced in code; a default wake cadence, with the agent’s own choice as a one-time override; identity kept out of consolidation; and, after the cursor bug, rewinding the cursor so the backlog was read rather than written off.',
+    verified:
+      'I read the logs and the agent’s own reports. For the cursor bug, I traced the two code paths side by side and confirmed the cause by decoding the stored cursor’s timestamp. Each of the four invariant paths has a named test.',
+    aiWasWrong:
+      'When a cycle ended with no wake time, a Claude chat session diagnosed the process as killed, by a closed terminal or a sleeping laptop. My log showed the cycle completing and exiting normally, which ruled that out; the real cause was the unhandled `max_tokens` stop reason.',
+  },
   weaknesses: [
-    'The read cursor should have had a single owner from the start.',
+    'The read cursor still has two owners, and nothing tests it. It should have had a single owner from the start.',
     'The token estimator is a character-count heuristic.',
-    'Prompt caching isn’t used yet, and it is the largest available cost saving.',
+    'Prompt caching isn’t enabled yet. The cost accounting already reads the cache counters, which stay at zero; turning caching on is likely the cheapest remaining cost saving.',
     'Unknown models still fall back silently to default pricing: the same shape as the billing bug.',
-    'Test coverage is new and narrow: checkpoint recovery and the tool-use invariant.',
+    'Test coverage is new: 42 tests across three suites cover checkpoint recovery, the startup guard and tool pairing, and nothing else.',
   ],
-  links: [todo('Ben: private repo — public subset or annotated excerpts')],
+  links: [],
 }
 
 // Code facts on the acting-site page were checked against this commit.
