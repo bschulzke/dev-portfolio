@@ -51,7 +51,15 @@ const links = computed(() => filledItems(props.project.links))
     </section>
 
     <figure v-if="media">
-      <img v-if="media.kind === 'image'" :src="media.src" :alt="media.description" />
+      <template v-if="media.kind === 'image'">
+        <img
+          :src="media.src"
+          :alt="media.description"
+          :width="media.width"
+          :height="media.height"
+        />
+        <figcaption v-if="media.caption"><InlineText :text="media.caption" /></figcaption>
+      </template>
       <template v-else-if="media.kind === 'video'">
         <video :src="media.src" controls preload="metadata"></video>
         <figcaption>{{ media.description }}</figcaption>

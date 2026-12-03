@@ -275,48 +275,178 @@ const clearing: Project = {
   links: [todo('Ben: private repo — public subset or annotated excerpts')],
 }
 
+// Code facts on the acting-site page were checked against this commit.
+const ACTING_REPO = 'bschulzke/theater-profile'
+const ACTING_SHA = 'bc4ed4213e8646d2267a56091ff4d3863cf4b6df'
+const actingSource = (path: string, from: number, to: number) => ({
+  repo: ACTING_REPO,
+  sha: ACTING_SHA,
+  path,
+  lines: [from, to] as [number, number],
+})
+
 const actingSite: Project = {
   slug: 'benschulzke-com',
   name: 'benschulzke.com',
   featured: true,
   headline: 'An acting portfolio whose content layer enforces its own rules',
   summary:
-    'Ben’s acting portfolio site, built with Vue 3 and TypeScript and prerendered for search. A typed content layer enforces rules such as required photo credits, and the site moved from Netlify to Cloudflare Workers without breaking its DNS or email routing.',
-  stack: ['Vue 3', 'TypeScript', 'Prerendering', 'Cloudflare Workers'],
+    'Ben’s acting portfolio site, built with Vue 3 and TypeScript and prerendered for search. A typed content layer enforces rules such as required photo credits, and the site moved from Netlify to Cloudflare without breaking its DNS or email routing.',
+  stack: ['Vue 3', 'TypeScript', 'vite-ssg (prerendering)', 'sharp', 'Cloudflare Workers'],
   role: 'Solo project.',
   facts: [],
-  media: todo('Ben: screenshot'),
-  deepDive: todo('step 2: choose and write the deep-dive story'),
+  media: {
+    kind: 'image',
+    src: '/images/benschulzke-com-home.webp',
+    description:
+      'The benschulzke.com home page: a dark stage photo of Ben as Hamlet beside his name, “Actor · Shakespeare & Classical”, a Spokesman-Review pull quote, and buttons for Productions, Resume and Contact.',
+    caption: 'The home page in December 2026. Photo of Ben as Hamlet: Jack Wade.',
+    width: 1280,
+    height: 800,
+  },
+  factsAsOf: { repo: ACTING_REPO, sha: ACTING_SHA, checked: 'December 2026' },
+  deepDive: {
+    title: 'Press quotes that can’t be cut wrong',
+    summary:
+      'An acting portfolio is mostly other people’s words and photos. The site stores each quote once, verbatim, and cuts every shorter version from that stored text at build time: a cut that doesn’t match fails the build, unverified press never renders, and a photo can’t render without its photographer’s credit.',
+    body: [
+      {
+        type: 'p',
+        text: 'Critics’ reviews, a director’s statement and production photos are the most persuasive things on an actor’s site, and the easiest to get wrong. A quote shortened by hand drifts from what the critic wrote. A line praising three actors reads, out of context, as praise for one. A photo goes up without its photographer’s name. Each of these is a small breach of trust with someone the actor will want to work with again.',
+      },
+      {
+        type: 'p',
+        text: 'So the press data file opens with its rules, and the code is built so that most of them can’t be broken by accident:',
+      },
+      {
+        type: 'code',
+        lang: 'ts',
+        caption: 'The rules, at the top of the press data file.',
+        source: actingSource('src/data/press.ts', 3, 11),
+        code: `// RULES
+// - Quote text must be copied EXACTLY from the source. Never edit it, except
+//   to use typographic apostrophes and quotes (’ “ ”).
+// - Shorter versions for other pages go in \`excerpts\`, which are cut from the
+//   stored text automatically; never retype a quote to shorten it.
+// - If a line praises Ben together with other actors, use about: 'shared' and
+//   say who in \`context\` (or quote the whole sentence).
+// - Set verified: true only after checking the item against the source.
+//   Unverified items do not appear anywhere on the site.`,
+      },
+      {
+        type: 'p',
+        text: 'The central idea is that a shorter version of a quote is never typed at all. Each quote is stored once, in full, and an excerpt is only an instruction: which sentences to keep, and optionally a phrase to stop after. A director’s statement used on two pages looks like this:',
+      },
+      {
+        type: 'code',
+        lang: 'ts',
+        caption: 'One stored quote, two excerpts described by position rather than retyped.',
+        source: actingSource('src/data/press.ts', 86, 93),
+        code: `{
+  text: 'After his brilliant performance of a broken and raging Hamlet, Ben switched gears completely to play the clever and cunning Tranio in our Wild West The Tamin’ of the Shrew. He brought so much to the role with wonderful comedic timing and effortless charm. He has great instincts and was up for trying almost anything to get his character just right.',
+  about: 'ben',
+  excerpts: [
+    { placement: 'production', sentences: [2, 3] },
+    { placement: 'about', sentences: [1], endAfter: 'clever and cunning Tranio' },
+  ],
+},`,
+      },
+      {
+        type: 'p',
+        text: 'The cut happens in one function, and it refuses to guess. Sentence numbers that are out of range or not consecutive, or a stop phrase that isn’t in the text, throw an error:',
+      },
+      {
+        type: 'code',
+        lang: 'ts',
+        caption: 'Excerpts are cut from the stored text, or not at all.',
+        source: actingSource('src/data/press.ts', 109, 128),
+        code: `/**
+ * Cut an excerpt from a quote's stored text. Throws (failing the build) if the
+ * excerpt doesn't match the text, so a cut can never silently go wrong.
+ */
+export function excerptText(text: string, excerpt: QuoteExcerpt) {
+  const all = sentencesOf(text)
+  const [first, ...rest] = excerpt.sentences
+  const last = rest.length ? rest[rest.length - 1]! : first!
+  const consecutive = excerpt.sentences.every((n, i) => n === first! + i)
+  if (!first || !consecutive || first < 1 || last > all.length) {
+    throw new Error(\`Bad excerpt sentences \${excerpt.sentences} for: \${text.slice(0, 40)}…\`)
+  }
+  let out = all.slice(first - 1, last).join(' ')
+  if (excerpt.endAfter) {
+    const at = out.indexOf(excerpt.endAfter)
+    if (at < 0) throw new Error(\`Excerpt phrase "\${excerpt.endAfter}" not found in quote\`)
+    out = out.slice(0, at + excerpt.endAfter.length) + '…'
+  }
+  return out
+}`,
+      },
+      {
+        type: 'p',
+        text: 'Pages cut their excerpts while they are being set up, and every page is prerendered, so that error is thrown during the build. An edit that leaves an excerpt pointing at sentences that no longer exist stops the deploy instead of putting a mangled quote on the site.',
+      },
+      {
+        type: 'p',
+        text: 'Two more rules are enforced the same way. Every page reads press through one filtered list, so an item not yet checked against its source cannot appear anywhere:',
+      },
+      {
+        type: 'code',
+        lang: 'ts',
+        caption: 'Unverified press never reaches a page.',
+        source: actingSource('src/data/press.ts', 98, 98),
+        code: `export const publishedPress = press.filter((p) => p.verified)`,
+      },
+      {
+        type: 'p',
+        text: 'And a photo’s credit is a required field, so a photo without one fails the type check; the photo component always prints it. The headshot is assembled only once its credit is filled in.',
+      },
+      {
+        type: 'code',
+        lang: 'ts',
+        caption: 'A photo can’t exist without a credit.',
+        source: actingSource('src/data/types.ts', 10, 11),
+        code: `/** Photographer credit. Required: a photo is never shown without one. */
+credit: string`,
+      },
+      {
+        type: 'p',
+        text: 'Not every rule made it into the types. That shared praise must say who else it covers is documented, but `context` is still an optional field, and whether a quote is truly verbatim can only be checked by a person, which is what the `verified` flag records.',
+      },
+    ],
+  },
   stories: [
     {
-      title: 'A typed content layer that enforces rules',
-      summary:
-        'Content is typed so that rules such as required photo credits and flagged shared praise are checked, not remembered.',
-    },
-    {
       title: 'Image pipeline',
-      summary: 'Responsive WebP images, with EXIF data stripped.',
-    },
-    {
-      title: 'Accessibility',
-      summary: 'Accessibility work across the site.',
-    },
-    {
-      title: 'Built with an agentic workflow',
-      summary: 'Spec first, plan review, and human decisions.',
-    },
-    {
-      title: 'Hosting migration: Netlify to Cloudflare Workers',
       summary:
-        'Moved because of a credit system that pauses free sites and a badge that can’t be removed, including moving DNS and email routing without breaking either.',
+        'A script uses sharp to turn each original photo into responsive WebP and JPEG files whose long side is at most 800, 1200 and 2000 pixels, never enlarging a smaller original. It applies the photo’s EXIF orientation first, and the outputs carry no metadata, including any GPS location.',
+      source: actingSource('scripts/build-images.mjs', 102, 118),
+    },
+    {
+      title: 'Hosting migration: Netlify to Cloudflare',
+      summary:
+        'Netlify’s free plan came with a credit system and a badge that can’t be removed, so the site moved to Cloudflare, where its DNS and its hosting live in one place, and its DNS and email routing moved without breaking either. The agent first wrote everything for Cloudflare Pages; since Pages is the legacy option, the site switched the same day to a static-assets Worker for long-term support. Along the way the contact form, which relied on Netlify, became a plain email link, and the site gained an HSTS header and stopped serving its workers.dev address.',
     },
   ],
   features: [],
-  howIBuiltIt: todo('step 2: How I built it'),
-  weaknesses: todo('step 2: weaknesses and what I’d do differently'),
+  // From Ben (interview, December 2026), paraphrased; commit references checked against the repo.
+  howIBuiltIt: {
+    delegated:
+      'An AI coding agent (Claude) wrote most of the code: 23 of the repository’s 29 commits carry its co-author line. I drafted the specs with Claude in a separate planning chat, and the press-quote rules came out of that planning. Where a small change was as quick to make by hand as to prompt, I made it by hand.',
+    decided:
+      'All the content and every fact correction were mine, as was preparing every photo and video clip. I chose Cloudflare so DNS and hosting would live in one place, and moved from Pages to a Worker once I realized Pages was the legacy option. Design calls too: hero photos on a dark background left an awkward line where the photo’s edge met a background close to, but not quite, its own color, so I had the photos blend into the background at their edges.',
+    verified:
+      'I checked every quote against its article and confirmed the Inlander award citation. I set up and verified the DNS, tested email routing in both directions, and reviewed screenshots of each page as it was built. For accessibility, I checked the alt text and navigated the whole site using only the keyboard.',
+    aiWasWrong:
+      'The agent described Shakespeare Coeur d’Alene as a “professional” theater, a claim the site couldn’t back up; I caught it and removed it. In the plan for the Netlify-to-Cloudflare move, it also got a step of the deployment sequence wrong, which I caught and corrected before running it.',
+  },
+  weaknesses: [
+    'I found Netlify’s credit system and badge only after the first deploy. I’d check a host’s free-plan terms before deploying anywhere.',
+    'There are no automated tests: the excerpt cutter and the press filters are only exercised by building the site.',
+    "Not every content rule is in the types. Shared praise must say who else it covers, but `context` is still optional; making `about: 'shared'` require it would turn that rule into a type error.",
+  ],
   links: [
     { label: 'Live site', href: 'https://benschulzke.com' },
-    todo('Ben: repo public after a history audit, or private'),
+    { label: 'Repository', href: 'https://github.com/bschulzke/theater-profile' },
   ],
 }
 

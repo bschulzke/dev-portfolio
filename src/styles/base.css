@@ -125,7 +125,9 @@ code {
   font-size: 0.9em;
   /* Show code exactly as written: no === or != ligatures. */
   font-variant-ligatures: none;
-  font-feature-settings: 'calt' 0, 'liga' 0;
+  font-feature-settings:
+    'calt' 0,
+    'liga' 0;
 }
 
 .code-block {
@@ -152,4 +154,8 @@ figcaption {
 .facts-as-of {
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+img {
+  height: auto;
 }

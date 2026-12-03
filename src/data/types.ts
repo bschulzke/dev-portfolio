@@ -132,6 +132,11 @@ export interface Media {
   description: string
   /** For embeds: a keyboard-accessible link to open the app full screen. */
   fullScreenHref?: string
+  /** Shown under images, e.g. the date a screenshot was taken and photo credits. */
+  caption?: string
+  /** Intrinsic size, so the page doesn't shift while images load. */
+  width?: number
+  height?: number
 }
 
 export interface ProjectStatus {

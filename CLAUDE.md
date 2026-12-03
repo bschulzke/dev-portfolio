@@ -47,10 +47,10 @@ Headline naming the system property (not the category) → 2–3 sentence summar
 - What it is: a shared, real-time game timer for a tabletop game. One small Node server (~335 lines) plus a single-page client; devices connect over one WebSocket; games persist to disk so restarts don't lose them; idle games expire after 72 hours.
 - Stories:
   - **Real-time sync:** server-authoritative GM role with a takeover rule (a player can take the clock only after the GM has been gone 25 seconds; the original GM can always reclaim it); devices sync to the server's clock so a phone with a wrong clock still counts correctly; per-tab device identity using browser locks.
-  - **A lost-update fix** (deep-dive candidate): the Luck Dice count changes only through a delta operation, so simultaneous taps from several players all count and a clock write never undoes a spend.
+  - **A lost update designed out** (the deep dive): the Luck Dice count changes only through a delta operation, so simultaneous taps from several players all count and a clock write never undoes a spend. The delta design was in the counter's first commit, so it was never a shipped bug; it was the agent's design.
   - **Defensive input handling:** every field validated, per-connection rate limiting, messages over 8 KB refused.
   - **Deployment security:** images built on GitHub Actions, pushed to GHCR and deployed by digest; the production SSH key lives in a GitHub environment only `main` can use; on the droplet each SSH key is locked to a forced command (`timer-live` accepts only `live`; `timer-preview` refuses it); a merge can't change the deploy script. Per-PR preview environments at `<n>.preview.tinytabletops.com`.
-  - **Testing:** protocol tests plus Playwright end-to-end tests driving two real browsers.
+  - **Testing:** protocol tests plus end-to-end tests written with Playwright for Python, driving two real browsers. The GitHub workflows don't run them.
 - Media: link to the live site plus a short screen recording of two devices staying in sync (TODO(Ben)). **Do not embed the live app** (embedded visits would create games on the production server).
 
 ### 2. The Clearing
@@ -74,9 +74,9 @@ Headline naming the system property (not the category) → 2–3 sentence summar
 - **Weaknesses / what I'd do differently:** the cursor should have had a single owner from the start; the token estimator is a character-count heuristic; prompt caching isn't used yet (the largest available cost saving); unknown models still fall back silently to default pricing (the same shape as the billing bug); test coverage is new and narrow (checkpoint recovery and the tool-use invariant).
 
 ### 3. benschulzke.com (acting portfolio)
-- Live: https://benschulzke.com. Repo: TODO(Ben) — public after a history audit, or private.
-- Stories: Vue 3 + TypeScript with prerendering for search; a typed content layer that enforces rules (required photo credits, flagged shared praise); image pipeline (responsive WebP, EXIF stripping); accessibility work; built with an agentic workflow (spec first, plan review, human decisions); hosting migration Netlify → Cloudflare Workers with the reasons (a credit system that pauses free sites, a badge that can't be removed), including moving DNS and email routing without breaking either.
-- Source material: Ben's project log and decisions log for that site.
+- Live: https://benschulzke.com. Repo (public): https://github.com/bschulzke/theater-profile
+- Stories: Vue 3 + TypeScript with prerendering for search; a typed content layer that enforces rules (required photo credits, flagged shared praise); image pipeline (responsive WebP, EXIF stripping); accessibility work; built with an agentic workflow (spec first, plan review, human decisions); hosting migration Netlify → Cloudflare Pages → a static-assets Cloudflare Worker, with the reasons (Netlify's credit system and a badge that can't be removed; DNS and hosting in one place at Cloudflare; Pages is the legacy option, so the agent's Pages setup was replaced with a Worker the same day), including moving DNS and email routing without breaking either.
+- Source material: the repo's commit history and code (the project and decisions logs are gone), plus Ben's interview answers.
 
 ### 4. Connect 4
 - Repo: https://github.com/bschulzke/connect-4-vue (2023; being modernized in its own repo).
