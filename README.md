@@ -74,7 +74,7 @@ CI (`.github/workflows/ci.yml`) runs lint, format check, type-check, unit tests,
 
 ## Deployment
 
-- **Branches:** work happens on `development`. Releases go out by merging to `main`.
+- **Branches:** until launch, work happens directly on `main`. After launch, work may move to `development`, with releases going out by merging to `main`.
 - **Hosting:** one Cloudflare Worker (`wrangler.jsonc`). Static assets come from `dist/`; only `/api/*` runs the Worker script. Unknown paths get `404.html` with a 404 status. `/about` serves `about.html` directly.
 - **Builds:** Cloudflare Workers Builds (Cloudflare's Git integration) builds with `npm run build`. Pushes to `main` deploy production; other branches upload preview versions with their own preview URLs. No Cloudflare credentials are stored in GitHub.
 - **Access:** until the custom domain is live, the `workers.dev` URL and the preview URLs sit behind Cloudflare Access.

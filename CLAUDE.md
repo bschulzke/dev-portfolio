@@ -24,7 +24,7 @@ This repo is public, including this file. Keep it free of secrets and private no
 - Vue 3 + TypeScript + Vite (scaffolded with create-vue: Router, Vitest, ESLint, Prettier; no Pinia — shared state such as the B-Bot conversation uses a composable), prerendered (vite-ssg or equivalent; check compatibility with the installed Vite and Vue Router versions first, with a small post-build prerender script as the fallback).
 - One Cloudflare Worker: static assets for the site plus a Worker script for `/api/*` (B-Bot). Configured in `wrangler.jsonc`; Wrangler pinned as a devDependency; `_headers` for security headers, HSTS (`max-age=31536000`, no preload) and immutable caching of hashed assets; `404.html` for unknown routes.
 - Custom domain `dev.benschulzke.com` (benschulzke.com DNS is on Cloudflare). `workers_dev: false` once the domain is live.
-- Branches: work on `development`, release by merging to `main`. Preview builds protected with Cloudflare Access.
+- Branches: until the site is live, work directly on `main`. After launch, possibly switch to working on `development` and releasing by merging to `main`. Preview builds protected with Cloudflare Access.
 - CI (GitHub Actions) on pull requests: lint, type-check, unit tests, build.
 
 ## Site map

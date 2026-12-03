@@ -12,7 +12,7 @@ const timer: Project = {
   summary:
     'A shared, real-time game timer for a tabletop game: one small Node server and a single-page client. Every device connects over one WebSocket, games persist to disk so a restart doesn’t lose them, and idle games expire after 72 hours.',
   stack: ['Node.js', 'WebSockets', 'Docker', 'GitHub Actions', 'GHCR', 'Playwright'],
-  role: todo('Ben: role'),
+  role: 'Solo project.',
   facts: [
     'One Node server of about 335 lines plus a single-page client.',
     'Games persist to disk, so a server restart doesn’t lose them; idle games expire after 72 hours.',
@@ -69,7 +69,7 @@ const clearing: Project = {
     asOf: todo('Ben: date the service was last confirmed running (and optional dated cycle count)'),
   },
   stack: ['TypeScript', 'Node 22', 'Docker', 'Anthropic Messages API', 'Discord REST API v10'],
-  role: todo('Ben: role'),
+  role: 'Solo project.',
   facts: [
     'About 2,200 lines across 14 modules, plus tests.',
     'A hand-rolled tool-use loop against the Anthropic Messages API, with no agent framework, and nine tools.',
@@ -162,7 +162,7 @@ const actingSite: Project = {
   summary:
     'Ben’s acting portfolio site, built with Vue 3 and TypeScript and prerendered for search. A typed content layer enforces rules such as required photo credits, and the site moved from Netlify to Cloudflare Workers without breaking its DNS or email routing.',
   stack: ['Vue 3', 'TypeScript', 'Prerendering', 'Cloudflare Workers'],
-  role: todo('Ben: role'),
+  role: 'Solo project.',
   facts: [],
   media: todo('Ben: screenshot'),
   deepDive: todo('step 2: choose and write the deep-dive story'),
@@ -207,7 +207,7 @@ const connect4: Project = {
   summary:
     'Connect 4 against an alpha-beta search AI running in a Web Worker, with adjustable difficulty (the lowest levels deliberately make some bad moves), hints, and colour and player selection. Built in 2023 and being modernized in its own repo.',
   stack: ['Vue', 'Web Workers', 'Alpha-beta search'],
-  role: todo('Ben: role'),
+  role: 'Solo project.',
   facts: [],
   media: todo('Ben: URL of the deployed modernized game, for the sandboxed embed'),
   deepDive: {

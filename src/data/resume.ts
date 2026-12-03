@@ -44,7 +44,7 @@ export const resume: Resume = {
       end: 'May 2023',
       highlights: [
         'Developed 50+ simple and reusable TypeScript web components and 8 distinct views in two months, producing responsive and accessible apps for a distributed service delivering SaaS products.',
-        'Implemented and tested of high-quality software.',
+        'Implemented and maintained high-quality software solutions used by construction contractors.',
       ],
     },
   ],
