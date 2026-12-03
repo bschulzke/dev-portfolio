@@ -5,9 +5,12 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, it, expect } from 'vitest'
 
-import { projects } from '../projects'
+import { allProjects, findProject, projects } from '../projects'
+import { prerenderPaths, projectPath, sitemapPaths } from '../../router/paths'
 import { site } from '../site'
 import { collectTodos, filled, filledItems, isFilled, todo } from '../todo'
+
+const unpublished = allProjects.filter((p) => !p.published)
 
 describe('todo helpers', () => {
   it('treats placeholders as unfilled', () => {
@@ -29,7 +32,7 @@ describe('todo helpers', () => {
 
 describe('projects', () => {
   it('are in the order CLAUDE.md specifies', () => {
-    expect(projects.map((p) => p.slug)).toEqual([
+    expect(allProjects.map((p) => p.slug)).toEqual([
       'loop-timer',
       'the-clearing',
       'benschulzke-com',
@@ -38,12 +41,12 @@ describe('projects', () => {
   })
 
   it('have unique, URL-safe slugs', () => {
-    const slugs = projects.map((p) => p.slug)
+    const slugs = allProjects.map((p) => p.slug)
     expect(new Set(slugs).size).toBe(slugs.length)
     for (const slug of slugs) expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
   })
 
-  it.each(projects.map((p) => [p.slug, p] as const))(
+  it.each(allProjects.map((p) => [p.slug, p] as const))(
     '%s fills every field a case study cannot render without',
     (_slug, p) => {
       expect(p.name).not.toBe('')
@@ -53,8 +56,36 @@ describe('projects', () => {
     },
   )
 
+  it('each say explicitly whether they are published', () => {
+    for (const { slug, published } of allProjects) {
+      expect({ slug, type: typeof published }).toEqual({ slug, type: 'boolean' })
+    }
+  })
+
+  it('Connect 4 stays unpublished until its case study is written (build step 5)', () => {
+    expect(allProjects.find((p) => p.slug === 'connect-4')?.published).toBe(false)
+  })
+
+  describe.each(unpublished.map((p) => [p.slug, p] as const))('unpublished %s', (slug, p) => {
+    const path = projectPath(slug)
+
+    it('is left out of the listed projects and has no case-study page', () => {
+      expect(projects.map((q) => q.slug)).not.toContain(slug)
+      expect(findProject(slug)).toBeUndefined()
+    })
+
+    it('is not prerendered or in the sitemap', () => {
+      expect(prerenderPaths).not.toContain(path)
+      expect(sitemapPaths).not.toContain(path)
+    })
+
+    it('is not named in the Projects page description', () => {
+      expect(site.pages.projects.description).not.toContain(p.name)
+    })
+  })
+
   it('never embed the live timer app', () => {
-    const timer = projects.find((p) => p.slug === 'loop-timer')
+    const timer = allProjects.find((p) => p.slug === 'loop-timer')
     const media = filled(timer?.media)
     expect(media?.kind).not.toBe('embed')
   })
@@ -81,7 +112,7 @@ describe('privacy', () => {
   const dataDir = fileURLToPath(new URL('..', import.meta.url))
 
   it('every source reference on The Clearing page is marked private, so none is linked', () => {
-    const clearing = projects.find((p) => p.slug === 'the-clearing')
+    const clearing = allProjects.find((p) => p.slug === 'the-clearing')
     const dive = filled(clearing?.deepDive)
     const blocks = [
       ...(filled(dive?.body) ?? []),

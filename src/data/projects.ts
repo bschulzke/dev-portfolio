@@ -18,6 +18,7 @@ const timer: Project = {
   slug: 'loop-timer',
   name: 'Shenan-Again Loop Timer',
   featured: true,
+  published: true,
   headline: 'A shared game clock that stays in sync on every device at the table',
   summary:
     'A shared, real-time game timer for a tabletop game: one small Node server and a single-page client. Every device connects over one WebSocket, games persist to disk so a restart doesn’t lose them, and idle games expire after 72 hours.',
@@ -192,6 +193,7 @@ const clearing: Project = {
   slug: 'the-clearing',
   name: 'The Clearing',
   featured: true,
+  published: true,
   headline: 'A stateful service that has run unattended since June 2026 on a fixed budget',
   summary:
     'A long-running LLM agent service on a 1 vCPU / 1 GB DigitalOcean droplet. It costs $20–25 a month against a hard $30 monthly limit it has never hit, and its state has survived container restarts through its checkpoint.',
@@ -585,6 +587,7 @@ const actingSite: Project = {
   slug: 'benschulzke-com',
   name: 'benschulzke.com',
   featured: true,
+  published: true,
   headline: 'An acting portfolio whose content layer enforces its own rules',
   summary:
     'Ben’s acting portfolio site, built with Vue 3 and TypeScript and prerendered for search. A typed content layer enforces rules such as required photo credits, and the site moved from Netlify to Cloudflare without breaking its DNS or email routing.',
@@ -750,6 +753,8 @@ const connect4: Project = {
   slug: 'connect-4',
   name: 'Connect 4',
   featured: true,
+  // Unpublished until build step 5: the modernization story and the embed.
+  published: false,
   headline: 'Connect 4 against an alpha-beta search AI running in a Web Worker',
   summary:
     'Connect 4 against an alpha-beta search AI running in a Web Worker, with adjustable difficulty (the lowest levels deliberately make some bad moves), hints, and colour and player selection. Built in 2023 and being modernized in its own repo.',
@@ -770,8 +775,14 @@ const connect4: Project = {
   links: [{ label: 'Repository', href: 'https://github.com/bschulzke/connect-4-vue' }],
 }
 
-/** In the order CLAUDE.md specifies. */
-export const projects: Project[] = [timer, clearing, actingSite, connect4]
+/** Every project, drafts included, in the order CLAUDE.md specifies. For data checks and scripts. */
+export const allProjects: Project[] = [timer, clearing, actingSite, connect4]
+
+/**
+ * The projects visitors see. Pages, routes, the sitemap and B-Bot's knowledge
+ * all read this list, so an unpublished project appears nowhere on the site.
+ */
+export const projects: Project[] = allProjects.filter((p) => p.published)
 
 export function findProject(slug: string): Project | undefined {
   return projects.find((p) => p.slug === slug)

@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 
 import { parseInline, permalink, sourceLabel } from '../content'
-import { projects } from '../projects'
+import { allProjects as projects } from '../projects'
 import { isFilled } from '../todo'
 import type { Block, SourceRef } from '../types'
 

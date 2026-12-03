@@ -8,6 +8,7 @@ import {
   PRICE_TIER_LIMIT_TOKENS,
 } from '../bbot/config'
 import { buildDigest } from '../bbot/digest'
+import { allProjects } from '../../src/data/projects'
 import { knowledgeDocument, knowledgeLines, SYSTEM_INSTRUCTIONS } from '../bbot/knowledge'
 import { costNano, inputTokenUpperBound, worstCaseNano } from '../bbot/request'
 import { issueSession, verifySession } from '../bbot/session'
@@ -50,6 +51,14 @@ describe('knowledge document', () => {
     expect(doc.length).toBeGreaterThan(4 * 512)
     expect(knowledgeDocument()).toBe(doc)
   })
+
+  it.each(allProjects.filter((p) => !p.published).map((p) => [p.slug, p] as const))(
+    'leaves out unpublished %s, which has no page to point visitors to',
+    (slug, p) => {
+      expect(doc).not.toContain(`/projects/${slug}`)
+      expect(doc).not.toContain(p.headline)
+    },
+  )
 
   it('contains no placeholders', () => {
     expect(doc).not.toContain('__todo__')

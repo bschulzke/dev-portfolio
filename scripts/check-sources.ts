@@ -9,7 +9,7 @@
 import { execFileSync } from 'node:child_process'
 import process from 'node:process'
 
-import { projects } from '../src/data/projects.ts'
+import { allProjects as projects } from '../src/data/projects.ts'
 import { isFilled } from '../src/data/todo.ts'
 import type { Block, SourceRef } from '../src/data/types.ts'
 

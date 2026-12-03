@@ -46,7 +46,7 @@ npm run preview:worker   # build, then serve dist/ through the real Worker with 
 
 ## Editing content
 
-Content lives in `src/data/*.ts`, typed by `src/data/types.ts`. Projects appear in the order of the `projects` array in `src/data/projects.ts`, and each one gets a case-study page at `/projects/<slug>`.
+Content lives in `src/data/*.ts`, typed by `src/data/types.ts`. Projects appear in the order of `allProjects` in `src/data/projects.ts`. Each published project gets a case-study page at `/projects/<slug>`; one with `published: false` is a draft that appears nowhere on the site (no card, page, sitemap entry or B-Bot knowledge) but is still covered by the data checks and `npm run todos`.
 
 ### Placeholders
 

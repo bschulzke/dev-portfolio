@@ -165,6 +165,11 @@ export interface Project {
   slug: string
   name: string
   featured: boolean
+  /**
+   * False keeps a draft off the site entirely: no card, page, sitemap entry or
+   * B-Bot knowledge. Data checks still cover it.
+   */
+  published: boolean
   /** Names the system property, not the category. */
   headline: string
   /** Two or three sentences. Also the page's meta description. */
