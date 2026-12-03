@@ -8,9 +8,6 @@ usePageMeta(site.pages.bbot)
 
 <template>
   <h1>How B-Bot works</h1>
-  <p v-if="bbot.status === 'planned'" class="notice">
-    B-Bot isn’t live yet. This page describes its planned design.
-  </p>
   <p class="lede">{{ bbot.intro }}</p>
   <p>{{ bbot.label }}</p>
 
