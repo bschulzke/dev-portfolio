@@ -1,0 +1,20 @@
+// TSConfig for the Cloudflare Worker script. The webworker lib provides the
+// Fetch API types (Request, Response, URL) without a dependency.
+{
+  "include": ["worker/**/*.ts"],
+  "exclude": ["worker/**/__tests__/*"],
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["es2024", "webworker"],
+    "types": [],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker.tsbuildinfo"
+  }
+}

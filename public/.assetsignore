@@ -1,0 +1,2 @@
+# Build artifacts that should not be served as static assets.
+.vite

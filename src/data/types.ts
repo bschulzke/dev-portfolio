@@ -1,0 +1,142 @@
+import type { Pending } from './todo.ts'
+
+export interface Link {
+  label: string
+  href: string
+}
+
+export interface PageMeta {
+  /** Full document title, e.g. "About — Ben Schulzke". */
+  title: string
+  description: string
+}
+
+export type PageKey = 'home' | 'projects' | 'about' | 'resume' | 'bbot' | 'contact' | 'notFound'
+
+export interface NavItem {
+  label: string
+  to: string
+}
+
+export interface Site {
+  name: string
+  /** Hero line and default meta description. */
+  positioning: string
+  /** Two-sentence intro on the home page. */
+  intro: Pending<string>
+  /** Canonical origin, no trailing slash. */
+  baseUrl: string
+  email: Pending<string>
+  github: Pending<string>
+  linkedin: Pending<string>
+  actingSite: Link
+  nav: NavItem[]
+  pages: Record<PageKey, PageMeta>
+}
+
+export interface Education {
+  school: string
+  degree: string
+  year: number
+  /** Extra lines shown on the resume page only, e.g. GPA. */
+  notes?: string[]
+}
+
+export interface About {
+  bio: Pending<string[]>
+  education: Education
+  /** One line on acting as a differentiator (presenting, communication). */
+  acting: Pending<string>
+}
+
+export interface Experience {
+  title: string
+  organization: string
+  location?: string
+  start: string
+  end: string
+  highlights: string[]
+}
+
+export interface Resume {
+  currentTitle: Pending<string>
+  experience: Pending<Experience[]>
+  education: Education[]
+  skills: Pending<string[]>
+  /** Path of the downloadable PDF under public/, e.g. "/ben-schulzke-resume.pdf". */
+  pdfPath: Pending<string>
+}
+
+export interface Story {
+  title: string
+  summary: string
+}
+
+export interface DeepDive extends Story {
+  /** The full story, one paragraph per entry (written in build step 2). */
+  body: Pending<string[]>
+}
+
+export interface HowIBuiltIt {
+  delegated: string
+  decided: string
+  verified: string
+  /** One place where an AI suggestion was wrong, and how it was caught. */
+  aiWasWrong: string
+}
+
+export interface Media {
+  kind: 'image' | 'video' | 'embed'
+  src: string
+  /** Alt text for images, caption for video, accessible title for embeds. */
+  description: string
+  /** For embeds: a keyboard-accessible link to open the app full screen. */
+  fullScreenHref?: string
+}
+
+export interface ProjectStatus {
+  /** Phrased relative to a fixed date so it never goes stale, e.g. "since June 2026". */
+  text: string
+  /** When Ben last confirmed the status, e.g. "December 2026". */
+  asOf: Pending<string>
+}
+
+export interface Project {
+  slug: string
+  name: string
+  featured: boolean
+  /** Names the system property, not the category. */
+  headline: string
+  /** Two or three sentences. Also the page's meta description. */
+  summary: string
+  /** Optional single sentence on why the project exists. */
+  motivation?: string
+  status?: ProjectStatus
+  stack: string[]
+  role: Pending<string>
+  /** Key facts and numbers, each from Ben or from the code. */
+  facts: string[]
+  media: Pending<Media>
+  deepDive: Pending<DeepDive>
+  stories: Story[]
+  features: Story[]
+  howIBuiltIt: Pending<HowIBuiltIt>
+  weaknesses: Pending<string[]>
+  links: Pending<Link>[]
+}
+
+export interface Protection {
+  title: string
+  detail: string
+}
+
+export interface BBot {
+  /** 'planned' until the backend and every protection ship (build step 3). */
+  status: 'planned' | 'live'
+  /** Always-visible label next to the chat. */
+  label: string
+  intro: string
+  grounding: string[]
+  protections: Protection[]
+  privacy: string
+}

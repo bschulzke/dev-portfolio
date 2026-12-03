@@ -3,16 +3,34 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import type { ViteSSGOptions } from 'vite-ssg'
+
+import { prerenderPaths } from './src/router/paths.ts'
+import { writeSitemap } from './scripts/sitemap.ts'
+
+const outDir = fileURLToPath(new URL('./dist', import.meta.url))
+
+const ssgOptions: ViteSSGOptions = {
+  // `/about` -> `about.html`, so Cloudflare serves `/about` with no redirect.
+  dirStyle: 'flat',
+  // Every page, including one per project and 404.html, comes from the data.
+  includedRoutes: () => prerenderPaths,
+  // Keep CSS in external files (no inlined critical CSS), so the CSP can stay strict.
+  beastiesOptions: false,
+  formatting: 'none',
+  onFinished: () => writeSitemap(outDir),
+}
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    vue(),
-    vueDevTools(),
-  ],
+  plugins: [vue(), vueDevTools()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    outDir,
+  },
+  ssgOptions,
 })

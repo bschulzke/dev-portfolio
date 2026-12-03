@@ -34,13 +34,10 @@ export default defineConfig({
     /* Maximum time each action such as `click()` can take. Defaults to 0 (no limit). */
     actionTimeout: 0,
     /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: process.env.CI ? 'http://localhost:4173' : 'http://localhost:5173',
+    baseURL: 'http://127.0.0.1:8787',
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
-
-    /* Only on CI systems run the tests headless */
-    headless: !!process.env.CI,
   },
 
   /* Configure projects for major browsers */
@@ -96,15 +93,14 @@ export default defineConfig({
   /* Folder for test artifacts such as screenshots, videos, traces, etc. */
   // outputDir: 'test-results/',
 
-  /* Run your local dev server before starting the tests */
+  /**
+   * Test the built site through the real Worker runtime (wrangler dev), so the
+   * prerendered HTML, _headers (including the CSP) and 404 handling are all real.
+   * Build first: npm run build. Reuses a wrangler dev already running on 8787.
+   */
   webServer: {
-    /**
-     * Use the dev server by default for faster feedback loop.
-     * Use the preview server on CI for more realistic testing.
-     * Playwright will re-use the local server if there is already a dev-server running.
-     */
-    command: process.env.CI ? 'npm run preview' : 'npm run dev',
-    port: process.env.CI ? 4173 : 5173,
-    reuseExistingServer: !process.env.CI,
+    command: 'npx wrangler dev --port 8787 --ip 127.0.0.1',
+    url: 'http://127.0.0.1:8787',
+    reuseExistingServer: true,
   },
 })

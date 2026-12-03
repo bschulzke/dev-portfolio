@@ -1,0 +1,114 @@
+// Post-build checks on the prerendered site in dist/. Run: npm run check:dist
+// Fails (exit code 1) if any check fails, listing every problem found.
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+
+import { site } from '../src/data/site.ts'
+import {
+  canonicalUrl,
+  htmlFileFor,
+  noindexPaths,
+  prerenderPaths,
+  sitemapPaths,
+} from '../src/router/paths.ts'
+
+const dist = fileURLToPath(new URL('../dist', import.meta.url))
+const problems: string[] = []
+
+function allFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name)
+    return entry.isDirectory() ? allFiles(full) : [full]
+  })
+}
+
+function attr(html: string, pattern: RegExp): string | undefined {
+  return pattern.exec(html)?.[1]
+}
+
+if (!existsSync(dist)) {
+  console.error('dist/ does not exist. Run the build first.')
+  process.exit(1)
+}
+
+// 1. Every expected page exists, and no unexpected HTML pages do.
+const expectedFiles = new Set(prerenderPaths.map(htmlFileFor))
+const htmlFiles = allFiles(dist)
+  .filter((f) => f.endsWith('.html'))
+  .map((f) => relative(dist, f).replaceAll('\\', '/'))
+for (const file of expectedFiles) {
+  if (!htmlFiles.includes(file)) problems.push(`missing page: ${file}`)
+}
+for (const file of htmlFiles) {
+  if (!expectedFiles.has(file)) problems.push(`unexpected page: ${file}`)
+}
+
+// 2. Per-page checks.
+const titles = new Map<string, string>()
+for (const path of prerenderPaths) {
+  const file = htmlFileFor(path)
+  if (!htmlFiles.includes(file)) continue
+  const html = readFileSync(join(dist, file), 'utf8')
+
+  if (html.includes('__todo__')) problems.push(`${file}: a placeholder (__todo__) was rendered`)
+
+  // The CSP allows scripts and styles only from files ('self'), never inline.
+  if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) problems.push(`${file}: inline <script>`)
+  if (/<style[\s>]/i.test(html)) problems.push(`${file}: inline <style>`)
+  if (/\sstyle="/i.test(html)) problems.push(`${file}: inline style attribute`)
+
+  const title = attr(html, /<title>([^<]*)<\/title>/)
+  if (!title) problems.push(`${file}: missing <title>`)
+  else if (titles.has(title)) problems.push(`${file}: title duplicates ${titles.get(title)}`)
+  else titles.set(title, file)
+
+  for (const [label, pattern] of [
+    ['meta description', /<meta name="description" content="([^"]+)"/],
+    ['og:title', /<meta property="og:title" content="([^"]+)"/],
+    ['og:description', /<meta property="og:description" content="([^"]+)"/],
+    ['og:url', /<meta property="og:url" content="([^"]+)"/],
+  ] as const) {
+    if (!attr(html, pattern)) problems.push(`${file}: missing ${label}`)
+  }
+
+  const canonical = attr(html, /<link rel="canonical" href="([^"]+)"/)
+  const noindex = html.includes('<meta name="robots" content="noindex"')
+  if (noindexPaths.includes(path)) {
+    if (!noindex) problems.push(`${file}: should be noindex`)
+    if (canonical) problems.push(`${file}: noindex page should not have a canonical link`)
+  } else {
+    if (noindex) problems.push(`${file}: unexpected noindex`)
+    const expected = canonicalUrl(site.baseUrl, path)
+    if (canonical !== expected) {
+      problems.push(`${file}: canonical is ${canonical ?? 'missing'}, expected ${expected}`)
+    }
+  }
+}
+
+// 3. The sitemap lists exactly the indexable pages.
+const sitemapFile = join(dist, 'sitemap.xml')
+if (!existsSync(sitemapFile)) {
+  problems.push('missing sitemap.xml')
+} else {
+  const listed = [...readFileSync(sitemapFile, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)]
+    .map((m) => m[1])
+    .sort()
+  const expected = sitemapPaths.map((p) => canonicalUrl(site.baseUrl, p)).sort()
+  if (JSON.stringify(listed) !== JSON.stringify(expected)) {
+    problems.push(`sitemap.xml lists ${listed.join(', ')}; expected ${expected.join(', ')}`)
+  }
+}
+
+// 4. Deployment files.
+for (const file of ['robots.txt', '_headers', '.assetsignore', '404.html']) {
+  if (!existsSync(join(dist, file))) problems.push(`missing ${file}`)
+}
+
+if (problems.length) {
+  console.error(`check:dist found ${problems.length} problem(s):`)
+  for (const p of problems) console.error(`  - ${p}`)
+  process.exit(1)
+}
+console.log(`check:dist passed: ${prerenderPaths.length} pages, sitemap and headers OK.`)

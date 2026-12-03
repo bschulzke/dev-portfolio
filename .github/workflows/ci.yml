@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [development, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, type-check, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run check:lint
+
+      - name: Format check
+        run: npx prettier --check src worker scripts e2e
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Unit tests
+        run: npx vitest run
+
+      - name: Build (prerender)
+        run: npm run build-only
+
+      - name: Check built site
+        run: npm run check:dist

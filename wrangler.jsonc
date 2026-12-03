@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dev-portfolio",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Unknown routes get dist/404.html with a 404 status (no SPA fallback).
+    "not_found_handling": "404-page",
+    // /about serves about.html with no redirect (vite-ssg's flat dirStyle).
+    "html_handling": "auto-trailing-slash",
+    // Only /api/* reaches the Worker script; everything else is a static asset.
+    "run_worker_first": ["/api/*"],
+  },
+  // Until the custom domain is live (build step 5), the site is served on
+  // workers.dev and preview URLs, both behind Cloudflare Access.
+  "workers_dev": true,
+  "preview_urls": true,
+  // Workers Logs stay off until the B-Bot step decides what is logged
+  // (question logs without IP addresses or other identifiers).
+  "observability": {
+    "enabled": false,
+  },
+}

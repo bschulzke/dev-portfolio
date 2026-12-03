@@ -1,11 +1,26 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import ContactLinks from '@/components/ContactLinks.vue'
+import { site } from '@/data/site'
+</script>
 
 <template>
-  <h1>You did it!</h1>
-  <p>
-    Visit <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to read the
-    documentation
-  </p>
-</template>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <RouterLink to="/" class="site-name">{{ site.name }}</RouterLink>
+    <nav aria-label="Main">
+      <ul class="inline-list">
+        <li v-for="item in site.nav" :key="item.to">
+          <RouterLink :to="item.to">{{ item.label }}</RouterLink>
+        </li>
+      </ul>
+    </nav>
+  </header>
 
-<style scoped></style>
+  <main id="main" tabindex="-1">
+    <RouterView />
+  </main>
+
+  <footer class="site-footer">
+    <ContactLinks include-acting />
+  </footer>
+</template>

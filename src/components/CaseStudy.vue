@@ -1,0 +1,118 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import { usePageMeta } from '@/composables/usePageMeta'
+import { filled, filledItems } from '@/data/todo'
+import type { Project } from '@/data/types'
+
+const props = defineProps<{ project: Project }>()
+
+usePageMeta(() => ({
+  title: `${props.project.name} — Ben Schulzke`,
+  description: props.project.summary,
+}))
+
+// Placeholders resolve to undefined here, so the template never sees them.
+const role = computed(() => filled(props.project.role))
+const statusLine = computed(() => {
+  const status = props.project.status
+  if (!status) return undefined
+  const asOf = filled(status.asOf)
+  return asOf ? `${status.text} (last confirmed ${asOf}).` : `${status.text}.`
+})
+const media = computed(() => filled(props.project.media))
+const deepDive = computed(() => filled(props.project.deepDive))
+const deepDiveBody = computed(() => filled(deepDive.value?.body) ?? [])
+const howIBuiltIt = computed(() => filled(props.project.howIBuiltIt))
+const weaknesses = computed(() => filled(props.project.weaknesses) ?? [])
+const links = computed(() => filledItems(props.project.links))
+</script>
+
+<template>
+  <article>
+    <header>
+      <p class="eyebrow">{{ project.name }}</p>
+      <h1>{{ project.headline }}</h1>
+      <p class="lede">{{ project.summary }}</p>
+      <p v-if="project.motivation">{{ project.motivation }}</p>
+      <p v-if="statusLine">{{ statusLine }}</p>
+    </header>
+
+    <section aria-labelledby="stack-title">
+      <h2 id="stack-title">Stack and role</h2>
+      <ul class="inline-list">
+        <li v-for="item in project.stack" :key="item">{{ item }}</li>
+      </ul>
+      <p v-if="role">{{ role }}</p>
+    </section>
+
+    <figure v-if="media">
+      <img v-if="media.kind === 'image'" :src="media.src" :alt="media.description" />
+      <template v-else-if="media.kind === 'video'">
+        <video :src="media.src" controls preload="metadata"></video>
+        <figcaption>{{ media.description }}</figcaption>
+      </template>
+      <template v-else>
+        <iframe :src="media.src" :title="media.description" sandbox="allow-scripts"></iframe>
+        <figcaption v-if="media.fullScreenHref">
+          <a :href="media.fullScreenHref">Open full screen</a>
+        </figcaption>
+      </template>
+    </figure>
+
+    <section v-if="deepDive" aria-labelledby="deep-dive-title">
+      <h2 id="deep-dive-title">{{ deepDive.title }}</h2>
+      <p>{{ deepDive.summary }}</p>
+      <p v-for="(paragraph, i) in deepDiveBody" :key="i">{{ paragraph }}</p>
+    </section>
+
+    <section v-if="project.facts.length || project.stories.length" aria-labelledby="details-title">
+      <h2 id="details-title">Details</h2>
+      <ul v-if="project.facts.length">
+        <li v-for="fact in project.facts" :key="fact">{{ fact }}</li>
+      </ul>
+      <template v-for="story in project.stories" :key="story.title">
+        <h3>{{ story.title }}</h3>
+        <p>{{ story.summary }}</p>
+      </template>
+    </section>
+
+    <section v-if="project.features.length" aria-labelledby="features-title">
+      <h2 id="features-title">Features</h2>
+      <template v-for="feature in project.features" :key="feature.title">
+        <h3>{{ feature.title }}</h3>
+        <p>{{ feature.summary }}</p>
+      </template>
+    </section>
+
+    <section v-if="howIBuiltIt" aria-labelledby="how-title">
+      <h2 id="how-title">How I built it</h2>
+      <dl>
+        <dt>Delegated</dt>
+        <dd>{{ howIBuiltIt.delegated }}</dd>
+        <dt>Decided</dt>
+        <dd>{{ howIBuiltIt.decided }}</dd>
+        <dt>Verified</dt>
+        <dd>{{ howIBuiltIt.verified }}</dd>
+        <dt>Where the AI was wrong</dt>
+        <dd>{{ howIBuiltIt.aiWasWrong }}</dd>
+      </dl>
+    </section>
+
+    <section v-if="weaknesses.length" aria-labelledby="weaknesses-title">
+      <h2 id="weaknesses-title">Weaknesses and what I’d do differently</h2>
+      <ul>
+        <li v-for="weakness in weaknesses" :key="weakness">{{ weakness }}</li>
+      </ul>
+    </section>
+
+    <section v-if="links.length" aria-labelledby="links-title">
+      <h2 id="links-title">Links</h2>
+      <ul class="inline-list">
+        <li v-for="link in links" :key="link.href">
+          <a :href="link.href">{{ link.label }}</a>
+        </li>
+      </ul>
+    </section>
+  </article>
+</template>

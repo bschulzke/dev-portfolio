@@ -1,0 +1,121 @@
+/* Minimal, neutral layout. The real design comes in a later step. */
+:root {
+  --text: #1a1a1a;
+  --muted: #555;
+  --bg: #fff;
+  --link: #0645ad;
+  --focus: #b45309;
+  color-scheme: light;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+}
+
+#app {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 3rem;
+}
+
+a {
+  color: var(--link);
+}
+
+a:focus-visible,
+main:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg);
+}
+
+.site-header,
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.site-header {
+  margin-bottom: 2rem;
+}
+
+.site-footer {
+  margin-top: 3rem;
+  border-top: 1px solid #ddd;
+}
+
+.site-name {
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+
+.inline-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.lede {
+  font-size: 1.2rem;
+}
+
+.eyebrow {
+  margin-bottom: 0;
+  color: var(--muted);
+}
+
+.notice {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--focus);
+  background: #fff7ed;
+}
+
+.project-card {
+  margin-bottom: 1.5rem;
+}
+
+.project-card__headline {
+  font-weight: 600;
+}
+
+img,
+video,
+iframe {
+  max-width: 100%;
+}
+
+iframe {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 1px solid #ddd;
+}
