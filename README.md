@@ -24,7 +24,8 @@ src/
   data/          content: site, about, resume, projects, bbot (+ types, placeholder helpers)
   views/         one component per page
   components/    shared pieces (CaseStudy renders the case-study template)
-  composables/   usePageMeta: title, description, canonical, Open Graph
+  composables/   usePageMeta (title, description, canonical, Open Graph); useBBot (shared chat state)
+  bbot/          B-Bot's browser side: API client, conversation state, Turnstile, reply links
   router/        routes, plus paths.ts (shared by prerender, sitemap and checks)
 worker/          Cloudflare Worker: router, security headers, bbot/ (B-Bot backend)
 scripts/         build helpers: sitemap, post-build checks, placeholder list
@@ -39,7 +40,7 @@ Requires Node 24 (see `.nvmrc`).
 
 ```sh
 npm install
-npm run dev              # Vite dev server with hot reload (no Worker)
+npm run dev              # Vite dev server with hot reload; /api/* is proxied to wrangler dev on :8787
 npm run preview:worker   # build, then serve dist/ through the real Worker with wrangler dev
 ```
 
@@ -85,7 +86,9 @@ CI (`.github/workflows/ci.yml`) runs lint, format check, type-check, a freshness
 
 `public/_headers` sets HSTS (`max-age=31536000`, no preload), a strict Content Security Policy, `nosniff`, `Referrer-Policy`, `X-Frame-Options` and `Permissions-Policy` on every static response, and immutable caching for hashed files under `/assets/`. The Worker script sets the same security headers on `/api/*` responses (`worker/security-headers.ts`), and a unit test keeps the two in step.
 
-## B-Bot backend
+## B-Bot
+
+### Backend
 
 `POST /api/session` exchanges a Cloudflare Turnstile token for a signed, hour-long session token. `POST /api/chat` takes `{ messages }` with that token as a Bearer header and streams the reply as server-sent events. Checks run cheapest first: session token, per-session rate limit, request caps, then the ledger. Only a request the ledger approves reaches Anthropic.
 
@@ -95,10 +98,21 @@ CI (`.github/workflows/ci.yml`) runs lint, format check, type-check, a freshness
 - **Weekly digest:** a cron trigger emails the past week's questions to the `DIGEST_TO` secret every Monday.
 - **Tests:** the ledger runs against Node's built-in SQLite, and every refusal path is tested with a fake Anthropic client, so the tests never call the API.
 
+### Chat UI
+
+A launcher on every page opens the chat panel (`src/components/BBotLauncher.vue`, `BBotPanel.vue`). It renders only after the app mounts in a browser, so prerendered pages never show a button that can't work, and the Turnstile script loads only when a visitor opens the panel (the CSP allows `challenges.cloudflare.com` for scripts and frames). The widget uses `interaction-only`, so most visitors never see it.
+
+- **Conversation** (`src/bbot/conversation.ts`): the browser keeps the history and sends only completed exchanges, dropping the oldest to fit the history cap. A failed reply stays on screen but out of the history. The turn limit or an expired session ends the conversation with a "Start a new conversation" button; the daily budget ends it without one.
+- **Replies** are rendered as text, never HTML. Only `http(s)` URLs and email addresses become links (`src/bbot/linkify.ts`); this site's URLs become router links.
+- **Accessibility:** focus moves to the question box on open and back to the launcher on close or Escape; the conversation is a labelled, keyboard-scrollable region; a polite live region announces status changes and each finished reply once, not chunk by chunk.
+- **Limits** (question length, questions per conversation, history size) come from `src/data/bbot.ts`, so the page, the UI and the Worker state the same numbers.
+
+B-Bot shows only when `status` in `src/data/bbot.ts` is `'live'` and the site key is filled in. In development, and in a build made with `VITE_BBOT_PREVIEW=true`, it shows with Turnstile's always-pass test site key, which pairs with the test secret in `.dev.vars`.
+
 ### Setup (Cloudflare and Anthropic dashboards)
 
 1. Anthropic Console: a workspace for B-Bot with a monthly spend limit of $5, and an API key in it.
-2. Cloudflare Turnstile: a widget for the site's hostnames. Its site key goes in the chat UI; its secret key goes in the Worker.
+2. Cloudflare Turnstile: a widget for the site's hostnames. Its site key goes in `turnstileSiteKey` in `src/data/bbot.ts` (site keys are public); its secret key goes in the Worker.
 3. Cloudflare Email Service: onboard `benschulzke.com` for sending, and verify the digest recipient as a destination address.
 4. Worker secrets: `npx wrangler secret put` for each of `ANTHROPIC_API_KEY`, `TURNSTILE_SECRET_KEY`, `SESSION_SIGNING_KEY` (at least 32 random characters) and `DIGEST_TO`.
 

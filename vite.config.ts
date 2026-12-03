@@ -32,5 +32,9 @@ export default defineConfig({
   build: {
     outDir,
   },
+  // In development, /api/* goes to `wrangler dev` (B-Bot's Worker) on port 8787.
+  server: {
+    proxy: { '/api': 'http://127.0.0.1:8787' },
+  },
   ssgOptions,
 })

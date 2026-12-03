@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BBotLauncher from '@/components/BBotLauncher.vue'
 import ContactLinks from '@/components/ContactLinks.vue'
 import { site } from '@/data/site'
 </script>
@@ -23,4 +24,6 @@ import { site } from '@/data/site'
   <footer class="site-footer">
     <ContactLinks include-acting />
   </footer>
+
+  <BBotLauncher />
 </template>

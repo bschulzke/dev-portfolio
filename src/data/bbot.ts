@@ -1,4 +1,7 @@
+import { todo } from './todo.ts'
 import type { BBot } from './types.ts'
+
+const limits = { maxQuestionChars: 500, maxTurns: 10, maxHistoryChars: 12_000 }
 
 // B-Bot is not built yet (build step 3). While status is 'planned', the page is
 // noindex, out of the nav and sitemap, and describes the design as planned.
@@ -37,8 +40,7 @@ export const bbot: BBot = {
     },
     {
       title: 'Per-request caps',
-      detail:
-        'A maximum input length, a low output token limit and a maximum number of turns per conversation.',
+      detail: `Questions of at most ${limits.maxQuestionChars} characters, a low output token limit, and at most ${limits.maxTurns} questions per conversation.`,
     },
     {
       title: 'A spend limit as the final backstop',
@@ -47,4 +49,8 @@ export const bbot: BBot = {
   ],
   privacy:
     'Questions asked to B-Bot are logged for review and kept for 30 days, without IP addresses or other identifiers.',
+  limits,
+  turnstileSiteKey: todo(
+    'Create a Turnstile widget for the site hostnames and paste its site key here.',
+  ),
 }

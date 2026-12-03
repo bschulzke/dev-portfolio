@@ -186,4 +186,13 @@ export interface BBot {
   grounding: string[]
   protections: Protection[]
   privacy: string
+  /** Per-conversation caps, shared by the chat UI and the Worker. */
+  limits: {
+    maxQuestionChars: number
+    maxTurns: number
+    /** Longest history (questions and replies) one request may carry, in characters. */
+    maxHistoryChars: number
+  }
+  /** Cloudflare Turnstile site key (public by design; the secret is a Worker secret). */
+  turnstileSiteKey: Pending<string>
 }

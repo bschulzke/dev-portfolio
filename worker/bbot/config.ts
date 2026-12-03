@@ -1,5 +1,8 @@
 // B-Bot's limits and prices, in one place. Money is counted in nanodollars
-// (1e-9 USD) so every per-token price is a whole number.
+// (1e-9 USD) so every per-token price is a whole number. The visitor-facing
+// caps live in src/data/bbot.ts, so the page and the chat UI state the same numbers.
+
+import { bbot } from '../../src/data/bbot.ts'
 
 export const MODEL = 'claude-haiku-5-5'
 /** Short answers need little thinking; low effort keeps them cheap and quick. */
@@ -8,11 +11,11 @@ export const EFFORT = 'low'
 /** Output cap per reply. Thinking tokens count toward it too. */
 export const MAX_TOKENS = 1024
 /** Longest single question, in characters. */
-export const MAX_MESSAGE_CHARS = 500
+export const MAX_MESSAGE_CHARS = bbot.limits.maxQuestionChars
 /** Most questions per session (one session per Turnstile check). */
-export const MAX_TURNS = 10
+export const MAX_TURNS = bbot.limits.maxTurns
 /** Longest conversation history a request may carry, in characters. */
-export const MAX_HISTORY_CHARS = 12_000
+export const MAX_HISTORY_CHARS = bbot.limits.maxHistoryChars
 /** Largest request body accepted, in bytes. */
 export const MAX_BODY_BYTES = 32_768
 export const SESSION_TTL_SECONDS = 60 * 60
@@ -45,9 +48,9 @@ export const LOG_RETENTION_DAYS = 30
 export const MESSAGES = {
   budget: 'B-Bot is done for today. Email Ben at dev@benschulzke.com, or try again tomorrow.',
   unavailable: 'B-Bot is unavailable right now. Email Ben at dev@benschulzke.com.',
-  turns: 'This conversation has reached its limit. Reload the page to start a new one.',
+  turns: 'This conversation has reached its limit. Start a new one to keep asking.',
   rateLimited: 'That was a lot of questions at once. Wait a minute and try again.',
-  session: 'Your B-Bot session has expired. Reload the page to start a new one.',
+  session: 'Your B-Bot session has expired. Start a new conversation to keep asking.',
   refusal: 'B-Bot can’t help with that one. Ask about Ben and his work instead.',
   invalid: 'B-Bot couldn’t read that request.',
 } as const
