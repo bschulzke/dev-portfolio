@@ -101,7 +101,10 @@ for (const { where, source, code, redacted } of checks) {
   if (code !== undefined) {
     // Redacted lines are left out of the comparison on both sides.
     const keep = (_: string, i: number) => !redacted?.includes(from + i)
-    const actual = dedent(lines.slice(from - 1, to)).split('\n').filter(keep).join('\n')
+    const actual = dedent(lines.slice(from - 1, to))
+      .split('\n')
+      .filter(keep)
+      .join('\n')
     const expected = dedent(code.split('\n')).split('\n').filter(keep).join('\n')
     if (actual !== expected) {
       problems.push(

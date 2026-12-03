@@ -245,7 +245,8 @@ const clearing: Project = {
       {
         type: 'code',
         lang: 'ts',
-        caption: 'The loop counts new messages, writes the cursor as it stood at the start of the cycle to the state file, and advances its own copy only after the cycle ends.',
+        caption:
+          'The loop counts new messages, writes the cursor as it stood at the start of the cycle to the state file, and advances its own copy only after the cycle ends.',
         source: clearingSource('src/agent/loop.ts', 149, 155),
         code: `// Check Discord before waking the agent
 const { count: discordCount, latestId } = await getNewMessageInfo(lastDiscordMessageId);
@@ -258,7 +259,8 @@ lastDiscordMessageId = latestId;`,
       {
         type: 'code',
         lang: 'ts',
-        caption: 'The tool reads the cursor back from that file. With the cursor already at the head of the channel, this is the “read zero” half of the symptom.',
+        caption:
+          'The tool reads the cursor back from that file. With the cursor already at the head of the channel, this is the “read zero” half of the symptom.',
         source: clearingSource('src/tools/executor.ts', 108, 113),
         redacted: [112],
         code: `const afterId = (await readDiscordState()).lastMessageId;
@@ -279,7 +281,8 @@ if (messages.length === 0) {
       {
         type: 'code',
         lang: 'ts',
-        caption: 'Messages are filtered, then reversed into reading order. The comment is from the later bot-filter fix.',
+        caption:
+          'Messages are filtered, then reversed into reading order. The comment is from the later bot-filter fix.',
         source: clearingSource('src/discord/bot.ts', 238, 243),
         code: `return messages
   // Only exclude THIS bot's own messages, not every bot's messages —
@@ -291,7 +294,8 @@ if (messages.length === 0) {
       {
         type: 'code',
         lang: 'ts',
-        caption: 'The new cursor is the last message of that filtered list, not the last message Discord returned.',
+        caption:
+          'The new cursor is the last message of that filtered list, not the last message Discord returned.',
         source: clearingSource('src/discord/bot.ts', 259, 271),
         code: `/** Check how many new messages exist since afterId */
 export async function getNewMessageInfo(afterId?: string): Promise<{
@@ -349,20 +353,21 @@ export async function getNewMessageInfo(afterId?: string): Promise<{
             '`(d) addMessage refuses the tool-results message: results are repaired in`',
           ],
         },
-          {
-            type: 'code',
-            lang: 'ts',
-            caption: 'The first lines of every checkpoint save.',
-            source: clearingSource('src/context/checkpoint.ts', 34, 35),
-            code: `// Never persist a context the API would reject.
+        {
+          type: 'code',
+          lang: 'ts',
+          caption: 'The first lines of every checkpoint save.',
+          source: clearingSource('src/context/checkpoint.ts', 34, 35),
+          code: `// Never persist a context the API would reject.
 context.repairToolPairing('before checkpoint save');`,
-          },
-          {
-            type: 'code',
-            lang: 'ts',
-            caption: 'A tool that throws becomes an error result the agent can read, so its `tool_use` is still answered.',
-            source: clearingSource('src/agent/cycle.ts', 23, 38),
-            code: `async function safeExecuteTool(
+        },
+        {
+          type: 'code',
+          lang: 'ts',
+          caption:
+            'A tool that throws becomes an error result the agent can read, so its `tool_use` is still answered.',
+          source: clearingSource('src/agent/cycle.ts', 23, 38),
+          code: `async function safeExecuteTool(
   deps: CycleDeps,
   name: string,
   input: Record<string, any>,
@@ -378,7 +383,7 @@ context.repairToolPairing('before checkpoint save');`,
     };
   }
 }`,
-          },
+        },
       ],
     },
     {
@@ -386,12 +391,12 @@ context.repairToolPairing('before checkpoint save');`,
       summary:
         'A corrupt or unknown-version checkpoint used to make the loader start fresh from cycle 0, and the next save overwrote the old file, even though periodic backups existed. Now the bad file is quarantined (renamed and kept as evidence), the newest valid backup is loaded with a loud log, and if history exists but nothing is valid, the process refuses to start rather than silently resetting. Loaded checkpoints are validated for shape, not just parsed.',
       excerpts: [
-          {
-            type: 'code',
-            lang: 'ts',
-            caption: 'The loader’s contract, as its doc comment states it.',
-            source: clearingSource('src/context/checkpoint.ts', 239, 249),
-            code: `/**
+        {
+          type: 'code',
+          lang: 'ts',
+          caption: 'The loader’s contract, as its doc comment states it.',
+          source: clearingSource('src/context/checkpoint.ts', 239, 249),
+          code: `/**
  * Load the most recent usable checkpoint.
  *
  * - No checkpoint files at all: returns null (fresh start).
@@ -402,13 +407,14 @@ context.repairToolPairing('before checkpoint save');`,
  * - Checkpoint files exist but none is usable: throws CheckpointUnrecoverableError.
  *   Never falls back to a fresh start when history exists.
  */`,
-          },
-          {
-            type: 'code',
-            lang: 'ts',
-            caption: 'When history exists but nothing loads, the process refuses to start and says why.',
-            source: clearingSource('src/context/checkpoint.ts', 305, 312),
-            code: `const message =
+        },
+        {
+          type: 'code',
+          lang: 'ts',
+          caption:
+            'When history exists but nothing loads, the process refuses to start and says why.',
+          source: clearingSource('src/context/checkpoint.ts', 305, 312),
+          code: `const message =
   \`Checkpoint files exist in \${dir} but none can be loaded. Refusing to start, \` +
   \`because a fresh start would overwrite this agent's history. \` +
   \`latest.json: \${latest.reason}. \` +
@@ -416,7 +422,7 @@ context.repairToolPairing('before checkpoint save');`,
   \` Files present: \${historyFiles.join(', ')}.\`;
 loud([message]);
 throw new CheckpointUnrecoverableError(message);`,
-          },
+        },
       ],
     },
     {
@@ -429,12 +435,12 @@ throw new CheckpointUnrecoverableError(message);`,
       summary:
         'One cycle ended with no wake time set. The first diagnosis, that the process had been killed, was wrong: the log showed the cycle completing and exiting normally. The real cause was a turn that hit exactly 4,096 output tokens: its `max_tokens` stop reason fell through a branch that handled only `end_turn`. Now a turn cut off inside a tool call is retried once with a higher output limit, as Anthropic’s docs recommend, before the cycle falls back to ending early with its default wake time.',
       excerpts: [
-          {
-            type: 'code',
-            lang: 'ts',
-            caption: 'The comment above the fix records the original bug.',
-            source: clearingSource('src/agent/cycle.ts', 243, 253),
-            code: `// Handle hitting the output token ceiling explicitly. Without this,
+        {
+          type: 'code',
+          lang: 'ts',
+          caption: 'The comment above the fix records the original bug.',
+          source: clearingSource('src/agent/cycle.ts', 243, 253),
+          code: `// Handle hitting the output token ceiling explicitly. Without this,
 // a response cut off mid-generation (e.g. mid tool_use) can leave no
 // complete tool call to act on. Previously this fell through to the
 // "no tool use" branch's stop_reason check, which only handled
@@ -445,13 +451,14 @@ throw new CheckpointUnrecoverableError(message);`,
 // preserve whatever content was generated for continuity, and end
 // the cycle gracefully with a safe fallback wake time.
 if (response.stop_reason === 'max_tokens') {`,
-          },
-          {
-            type: 'code',
-            lang: 'ts',
-            caption: 'A tool call cut off by the output limit gets one retry with a higher limit before the cycle gives up on it.',
-            source: clearingSource('src/agent/cycle.ts', 220, 241),
-            code: `// A tool call cut off by the output limit: send the same request once
+        },
+        {
+          type: 'code',
+          lang: 'ts',
+          caption:
+            'A tool call cut off by the output limit gets one retry with a higher limit before the cycle gives up on it.',
+          source: clearingSource('src/agent/cycle.ts', 220, 241),
+          code: `// A tool call cut off by the output limit: send the same request once
 // more with a higher limit, as Anthropic's docs recommend, rather than
 // ending the cycle. Only when the last block is the tool_use, i.e. the
 // cut fell inside the tool call.
@@ -473,7 +480,7 @@ if (
     console.error(\`[CYCLE] Retry with a higher limit failed: \${err.message}. Using the truncated response.\`);
   }
 }`,
-          },
+        },
       ],
     },
     {
@@ -481,12 +488,13 @@ if (
       summary:
         'A missing row in the pricing table billed one deployment at another model’s rates, about 40% off, with no error.',
       excerpts: [
-          {
-            type: 'code',
-            lang: 'ts',
-            caption: 'A model with no row falls back to Opus pricing without a warning. That fallback is how the bug happened, and it is still there.',
-            source: clearingSource('src/agent/cycle.ts', 97, 110),
-            code: `const PRICING: Record<string, { input: number; cacheWrite: number; cacheRead: number; output: number }> = {
+        {
+          type: 'code',
+          lang: 'ts',
+          caption:
+            'A model with no row falls back to Opus pricing without a warning. That fallback is how the bug happened, and it is still there.',
+          source: clearingSource('src/agent/cycle.ts', 97, 110),
+          code: `const PRICING: Record<string, { input: number; cacheWrite: number; cacheRead: number; output: number }> = {
   'claude-opus-4-6': { input: 5.00, cacheWrite: 6.25, cacheRead: 0.50, output: 25.00 },
   'claude-sonnet-4-6': { input: 3.00, cacheWrite: 3.75, cacheRead: 0.30, output: 15.00 },
   'claude-opus-4-8': { input: 5.00, cacheWrite: 6.25, cacheRead: 0.50, output: 25.00 },
@@ -500,7 +508,7 @@ function getPricing(model: string) {
   const key = Object.keys(PRICING).find(k => model.startsWith(k));
   return key ? PRICING[key] : DEFAULT_PRICING;
 }`,
-          },
+        },
       ],
     },
     {
@@ -534,12 +542,13 @@ function getPricing(model: string) {
       title: 'Path sandboxing',
       summary: 'File access is contained by checking the resolved path.',
       excerpts: [
-          {
-            type: 'code',
-            lang: 'ts',
-            caption: 'Resolve first, then check containment. Comparing against `root + path.sep` stops a sibling folder such as `./data-old` from passing as `./data`.',
-            source: clearingSource('src/tools/executor.ts', 213, 221),
-            code: `const ALLOWED_ROOTS = ['./data', './src'].map(p => path.resolve(p));
+        {
+          type: 'code',
+          lang: 'ts',
+          caption:
+            'Resolve first, then check containment. Comparing against `root + path.sep` stops a sibling folder such as `./data-old` from passing as `./data`.',
+          source: clearingSource('src/tools/executor.ts', 213, 221),
+          code: `const ALLOWED_ROOTS = ['./data', './src'].map(p => path.resolve(p));
 
 function resolveWithinAllowedRoots(subPath: string): string | null {
   const resolved = path.resolve(subPath);
@@ -548,7 +557,7 @@ function resolveWithinAllowedRoots(subPath: string): string | null {
   );
   return allowed ? resolved : null;
 }`,
-          },
+        },
       ],
     },
   ],
