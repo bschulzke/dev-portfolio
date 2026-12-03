@@ -15,7 +15,7 @@ The site is meant to read as credible to someone technical who checks the detail
 - Vue 3, TypeScript and Vite, with Vue Router
 - [vite-ssg](https://github.com/antfu-collective/vite-ssg) for prerendering and [@unhead/vue](https://unhead.unjs.io/) for head tags
 - Vitest (unit), Playwright (browser smoke tests), oxlint, ESLint and Prettier
-- One Cloudflare Worker: static assets for the site, plus a Worker script for `/api/*` (a stub until B-Bot is built)
+- One Cloudflare Worker: static assets for the site, plus a Worker script for `/api/*` (B-Bot's backend, with a SQLite-backed Durable Object as its ledger)
 
 ## Repository layout
 
@@ -26,7 +26,7 @@ src/
   components/    shared pieces (CaseStudy renders the case-study template)
   composables/   usePageMeta: title, description, canonical, Open Graph
   router/        routes, plus paths.ts (shared by prerender, sitemap and checks)
-worker/          Cloudflare Worker script (/api/*) and its security headers
+worker/          Cloudflare Worker: router, security headers, bbot/ (B-Bot backend)
 scripts/         build helpers: sitemap, post-build checks, placeholder list
 public/          copied into the build: _headers, .assetsignore, favicon
 e2e/             Playwright tests against the built site in the real Worker runtime
@@ -63,14 +63,15 @@ If a placeholder ever leaks into a page, its rendered text contains `__todo__`, 
 npm run check:lint   # oxlint + ESLint, no auto-fix (what CI runs)
 npm run lint         # same, with auto-fix
 npm run type-check   # vue-tsc across app, tests, Node scripts and the Worker
+npm run types:worker # regenerate worker/worker-configuration.d.ts after editing wrangler.jsonc
 npx vitest run       # unit tests
 npm run build        # type-check + prerender + check:dist
 npm run test:e2e     # Playwright, after a build (first run: npx playwright install chromium)
 ```
 
-`npm run check:dist` verifies the built site: every expected page exists and no others do; every page has a unique title, meta description, Open Graph tags, and a canonical link (or `noindex`); no placeholders and no inline scripts or styles (the CSP forbids them); and the sitemap lists exactly the indexable pages.
+`npm run check:dist` verifies the built site: every expected page exists and no others do; every page has a unique title, meta description, Open Graph tags, and a canonical link (or `noindex`); no placeholders and no inline scripts or styles (the CSP forbids them); the sitemap lists exactly the indexable pages; and every line of B-Bot's knowledge document appears on a page.
 
-CI (`.github/workflows/ci.yml`) runs lint, format check, type-check, unit tests, build and `check:dist` on every pull request and on pushes to `development` and `main`.
+CI (`.github/workflows/ci.yml`) runs lint, format check, type-check, a freshness check of the generated Worker types, unit tests, build and `check:dist` on every pull request and on pushes to `development` and `main`.
 
 ## Deployment
 
@@ -84,6 +85,25 @@ CI (`.github/workflows/ci.yml`) runs lint, format check, type-check, unit tests,
 
 `public/_headers` sets HSTS (`max-age=31536000`, no preload), a strict Content Security Policy, `nosniff`, `Referrer-Policy`, `X-Frame-Options` and `Permissions-Policy` on every static response, and immutable caching for hashed files under `/assets/`. The Worker script sets the same security headers on `/api/*` responses (`worker/security-headers.ts`), and a unit test keeps the two in step.
 
+## B-Bot backend
+
+`POST /api/session` exchanges a Cloudflare Turnstile token for a signed, hour-long session token. `POST /api/chat` takes `{ messages }` with that token as a Bearer header and streams the reply as server-sent events. Checks run cheapest first: session token, per-session rate limit, request caps, then the ledger. Only a request the ledger approves reaches Anthropic.
+
+- **Model and prices:** `worker/bbot/config.ts` (Claude Haiku 5.5, low effort, 1,024 output tokens, prompt caching on the knowledge document).
+- **Ledger** (`worker/bbot/ledger-core.ts`, one Durable Object): reserves each request's worst-case cost against the daily budget ($5 a month, so $0.16 a day), then settles it to the real cost. It also counts turns per session and keeps the question log for 30 days, without IP addresses or other identifiers. If the ledger can't be reached, requests are refused.
+- **Knowledge:** `worker/bbot/knowledge.ts` builds it from `src/data/`, the same source as the pages.
+- **Weekly digest:** a cron trigger emails the past week's questions to the `DIGEST_TO` secret every Monday.
+- **Tests:** the ledger runs against Node's built-in SQLite, and every refusal path is tested with a fake Anthropic client, so the tests never call the API.
+
+### Setup (Cloudflare and Anthropic dashboards)
+
+1. Anthropic Console: a workspace for B-Bot with a monthly spend limit of $5, and an API key in it.
+2. Cloudflare Turnstile: a widget for the site's hostnames. Its site key goes in the chat UI; its secret key goes in the Worker.
+3. Cloudflare Email Service: onboard `benschulzke.com` for sending, and verify the digest recipient as a destination address.
+4. Worker secrets: `npx wrangler secret put` for each of `ANTHROPIC_API_KEY`, `TURNSTILE_SECRET_KEY`, `SESSION_SIGNING_KEY` (at least 32 random characters) and `DIGEST_TO`.
+
+For local development, put the same names in `.dev.vars`. Turnstile's test secret `1x0000000000000000000000000000000AA` accepts the dummy token `XXXX.DUMMY.TOKEN.XXXX`. Test the digest with `curl http://127.0.0.1:8787/cdn-cgi/local/scheduled`; locally the email is written to `.wrangler/tmp/` instead of being sent.
+
 ## Secrets
 
-There are none in this repository, ever. API keys (for B-Bot, later) live only as Cloudflare Worker secrets. Local secrets go in `.dev.vars`, which is git-ignored.
+There are none in this repository, ever. API keys live only as Cloudflare Worker secrets. Local secrets go in `.dev.vars`, which is git-ignored.

@@ -38,6 +38,9 @@ jobs:
       - name: Type-check
         run: npm run type-check
 
+      - name: Generated Worker types are current
+        run: npm run types:worker -- --check
+
       - name: Unit tests
         run: npx vitest run
 

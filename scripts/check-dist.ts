@@ -6,6 +6,7 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 import { site } from '../src/data/site.ts'
+import { knowledgeDocument, knowledgeLines } from '../worker/bbot/knowledge.ts'
 import {
   canonicalUrl,
   htmlFileFor,
@@ -127,9 +128,47 @@ for (const file of ['robots.txt', '_headers', '.assetsignore', '404.html']) {
   if (!existsSync(join(dist, file))) problems.push(`missing ${file}`)
 }
 
+// 7. B-Bot's knowledge: private and placeholder-free, and every fact in it
+// also appears on a page, so the site stays complete without B-Bot.
+function pageText(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/g, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
+    .replaceAll('&quot;', '"')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&nbsp;', ' ')
+    .replaceAll('&amp;', '&')
+    .replace(/\s+/g, ' ')
+}
+const knowledge = knowledgeDocument()
+for (const word of [...forbidden, '__todo__']) {
+  if (knowledge.includes(word)) problems.push(`B-Bot knowledge: contains "${word}"`)
+}
+// Visible text, plus link targets (B-Bot gives URLs that pages show as links).
+const pages = htmlFiles
+  .filter((f) => f.endsWith('.html'))
+  .map((f) => readFileSync(join(dist, f), 'utf8'))
+  .map((html) =>
+    [pageText(html), ...[...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1])].join('\n'),
+  )
+  .join('\n')
+let knowledgeChecked = 0
+for (const { text } of knowledgeLines()) {
+  const fact = text.replaceAll('`', '').replace(/\s+/g, ' ').trim()
+  knowledgeChecked++
+  if (!pages.includes(fact))
+    problems.push(`B-Bot knowledge: not on any page: "${fact.slice(0, 80)}"`)
+}
+
 if (problems.length) {
   console.error(`check:dist found ${problems.length} problem(s):`)
   for (const p of problems) console.error(`  - ${p}`)
   process.exit(1)
 }
-console.log(`check:dist passed: ${prerenderPaths.length} pages, sitemap and headers OK.`)
+console.log(
+  `check:dist passed: ${prerenderPaths.length} pages, sitemap and headers OK; ` +
+    `all ${knowledgeChecked} B-Bot knowledge lines appear on a page.`,
+)

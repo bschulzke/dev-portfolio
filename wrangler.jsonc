@@ -17,9 +17,35 @@
   // workers.dev and preview URLs, both behind Cloudflare Access.
   "workers_dev": true,
   "preview_urls": true,
-  // Workers Logs stay off until the B-Bot step decides what is logged
-  // (question logs without IP addresses or other identifiers).
+  // Workers Logs stay off: B-Bot's question log lives in the ledger below,
+  // without IP addresses or other identifiers.
   "observability": {
     "enabled": false,
+  },
+
+  // B-Bot (build step 3). Secrets, set with `wrangler secret put`, never here:
+  // ANTHROPIC_API_KEY, TURNSTILE_SECRET_KEY, SESSION_SIGNING_KEY, DIGEST_TO.
+  "vars": {
+    "DIGEST_FROM": "b-bot@benschulzke.com",
+  },
+  // One SQLite-backed Durable Object: the daily budget, per-session turn
+  // counts and the 30-day question log.
+  "exports": {
+    "BBotLedger": { "type": "durable-object", "storage": "sqlite" },
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "LEDGER", "class_name": "BBotLedger" }],
+  },
+  // Approximate and per Cloudflare location: a speed bump, not a cap.
+  "ratelimits": [
+    { "name": "CHAT_LIMITER", "namespace_id": "4101", "simple": { "limit": 6, "period": 60 } },
+    { "name": "SESSION_LIMITER", "namespace_id": "4102", "simple": { "limit": 3, "period": 60 } },
+  ],
+  // The weekly question digest. The recipient is the DIGEST_TO secret, so no
+  // personal address appears in this public repo.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["b-bot@benschulzke.com"] }],
+  "triggers": {
+    // Mondays at 15:00 UTC.
+    "crons": ["0 15 * * MON"],
   },
 }

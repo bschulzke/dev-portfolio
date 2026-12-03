@@ -46,5 +46,5 @@ export const bbot: BBot = {
     },
   ],
   privacy:
-    'Questions asked to B-Bot are logged for review without IP addresses or other identifiers.',
+    'Questions asked to B-Bot are logged for review and kept for 30 days, without IP addresses or other identifiers.',
 }

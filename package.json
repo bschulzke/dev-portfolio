@@ -10,6 +10,7 @@
     "check:dist": "node scripts/check-dist.ts",
     "check:lint": "oxlint . && eslint .",
     "check:sources": "node scripts/check-sources.ts",
+    "types:worker": "wrangler types worker/worker-configuration.d.ts --env-file worker/types.env",
     "preview": "vite preview",
     "preview:worker": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
@@ -23,6 +24,7 @@
     "todos": "node scripts/list-todos.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
     "@unhead/vue": "^2.1.19",
     "vite-ssg": "28.3.0",
     "vue": "^3.5.42",
