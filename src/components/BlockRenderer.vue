@@ -3,6 +3,7 @@ import { highlight } from '@/code/highlight'
 import type { Block } from '@/data/types'
 
 import InlineText from './InlineText.vue'
+import LoopingVideo from './LoopingVideo.vue'
 import SourceLink from './SourceLink.vue'
 
 defineProps<{ blocks: Block[] }>()
@@ -26,6 +27,16 @@ defineProps<{ blocks: Block[] }>()
         <template v-if="block.source"> · <SourceLink :source="block.source" /> </template>
         <template v-if="block.redacted?.length"> · Edited to remove a private name.</template>
       </figcaption>
+    </figure>
+
+    <figure v-else-if="block.type === 'video'">
+      <LoopingVideo
+        :src="block.src"
+        :poster="block.poster"
+        :width="block.width"
+        :height="block.height"
+      />
+      <figcaption><InlineText :text="block.caption" /></figcaption>
     </figure>
 
     <figure v-else>

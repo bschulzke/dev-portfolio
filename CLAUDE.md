@@ -109,9 +109,3 @@ Headline naming the system property (not the category) → 2–3 sentence summar
 4. B-Bot backend with every protection in place and its acceptance checks passing (including the circuit breaker), then the UI.
 5. Connect 4 modernization (separate repo), then embed.
 6. B-Bot mock mode (done), then custom domain, `workers_dev: false`, Search Console.
-
-## Open items (TODO(Ben))
-- Current job/title and professional experience (Resume, About); GitHub and LinkedIn URLs.
-- Timer: screen recording.
-- Acting site: project log copy, if available.
-- B-Bot: one place where an AI suggestion was wrong (How I built it); a deep-dive story once there is one.

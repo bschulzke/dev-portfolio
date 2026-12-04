@@ -92,6 +92,15 @@ describe('projects', () => {
     const media = filled(timer?.media)
     expect(media?.kind).not.toBe('embed')
   })
+
+  it('shows the timer’s sync recording under Real-time sync, not as page-level media', () => {
+    const timer = allProjects.find((p) => p.slug === 'loop-timer')!
+    expect(timer.media).toBeUndefined()
+    const sync = timer.stories.find((s) => s.title === 'Real-time sync')
+    expect(sync?.excerpts).toEqual([
+      expect.objectContaining({ type: 'video', src: '/videos/loop-timer-sync.mp4' }),
+    ])
+  })
 })
 
 describe('about', () => {

@@ -30,7 +30,6 @@ const timer: Project = {
     'Games persist to disk with an atomic write (temp file, then rename), so a server restart doesn’t lose them; idle games expire after 72 hours.',
     'Per-PR preview environments at <n>.preview.tinytabletops.com.',
   ],
-  media: todo('Ben: short screen recording of two devices staying in sync'),
   diagrams: [
     {
       src: '/diagrams/loop-timer.svg',
@@ -137,6 +136,17 @@ check(count(pl) == 10 and count(gm) == 10, 'fast taps from two players all add u
       summary:
         'A server-authoritative GM role with a takeover rule: a player can take the clock only after the GM has been gone 25 seconds, and the original GM can always reclaim it. Devices sync to the server’s clock, so a phone with a wrong clock still counts correctly. Each browser tab gets its own device identity using browser locks.',
       source: timerSource('server.mjs', 132, 142),
+      excerpts: [
+        {
+          type: 'video',
+          src: '/videos/loop-timer-sync.mp4',
+          poster: '/videos/loop-timer-sync.jpg',
+          caption:
+            'The GM starts loop 1 on the desktop and the phone’s clock starts with it; both count down together. The GM skips to the reset, and the phone shows ‘Waiting for the GM’ for loop 2.',
+          width: 1538,
+          height: 940,
+        },
+      ],
     },
     {
       title: 'Defensive input handling',

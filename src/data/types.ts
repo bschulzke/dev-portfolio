@@ -24,6 +24,8 @@ export interface Site {
   positioning: string
   /** Two-sentence intro on the home page. */
   intro: Pending<string>
+  /** Home page link to /projects, shown when some project isn't featured there. */
+  allProjectsLabel: string
   /** Canonical origin, no trailing slash. */
   baseUrl: string
   email: Pending<string>
@@ -105,6 +107,20 @@ export type Block =
       redacted?: number[]
     }
   | { type: 'figure'; src: string; alt: string; caption: string; width: number; height: number }
+  | {
+      /**
+       * A short screen recording under public/videos/: muted, with controls,
+       * looping while on screen (see LoopingVideo.vue). The caption says what
+       * it shows, so the page reads fully without playing it.
+       */
+      type: 'video'
+      src: string
+      /** A still from the clip, shown before it plays (preload="metadata" alone shows a blank box in some browsers). */
+      poster: string
+      caption: string
+      width: number
+      height: number
+    }
 
 export interface Story {
   title: string

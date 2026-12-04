@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { describe, it, expect } from 'vitest'
 
 import { parseInline, permalink, sourceLabel } from '../content'
@@ -92,6 +95,30 @@ describe('project content', () => {
         expect(img.width).toBeGreaterThan(0)
         expect(img.height).toBeGreaterThan(0)
       }
+    }
+  })
+
+  it('gives every video a caption, dimensions and a file in public/videos', () => {
+    const videos = projects.flatMap((p) => {
+      const dive = isFilled(p.deepDive) ? p.deepDive : undefined
+      const blocks: Block[] = [
+        ...(dive && isFilled(dive.body) ? dive.body : []),
+        ...[...p.stories, ...p.features].flatMap((s) => s.excerpts ?? []),
+      ]
+      return blocks
+        .filter((b): b is Extract<Block, { type: 'video' }> => b.type === 'video')
+        .map((v) => ({ slug: p.slug, v }))
+    })
+    expect(videos.length).toBeGreaterThan(0)
+    for (const { slug, v } of videos) {
+      expect(v.src, `${slug}: video path`).toMatch(/^\/videos\/[\w-]+\.mp4$/)
+      expect(existsSync(join('public', v.src)), `${slug}: ${v.src} missing`).toBe(true)
+      expect(v.poster, `${slug}: poster path`).toMatch(/^\/videos\/[\w-]+\.(jpg|webp|png)$/)
+      expect(existsSync(join('public', v.poster)), `${slug}: ${v.poster} missing`).toBe(true)
+      // Read without the video, the caption has to say what it shows.
+      expect(v.caption.length, `${slug}: ${v.src}`).toBeGreaterThan(40)
+      expect(v.width).toBeGreaterThan(0)
+      expect(v.height).toBeGreaterThan(0)
     }
   })
 

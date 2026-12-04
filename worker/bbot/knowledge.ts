@@ -32,7 +32,17 @@ function blockLines(blocks: Block[]): Lines {
     if (block.type === 'p') out.push(line('', block.text))
     else if (block.type === 'list') out.push(...block.items.map((item) => line('- ', item)))
     // Code and figures stay on the page; their captions say what they show.
-    else out.push(line(block.type === 'code' ? 'Code excerpt: ' : 'Figure: ', block.caption))
+    else
+      out.push(
+        line(
+          block.type === 'code'
+            ? 'Code excerpt: '
+            : block.type === 'video'
+              ? 'Video: '
+              : 'Figure: ',
+          block.caption,
+        ),
+      )
   }
   return out
 }

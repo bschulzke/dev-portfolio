@@ -18,6 +18,9 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     baseURL: 'http://127.0.0.1:8789',
+    // Holds looping video on its poster, so screenshots are repeatable.
+    // e2e/video.spec.ts covers playback.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   webServer: workerServer,
 })

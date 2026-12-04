@@ -1,6 +1,6 @@
 // Post-build checks on the prerendered site in dist/. Run: npm run check:dist
 // Fails (exit code 1) if any check fails, listing every problem found.
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
@@ -152,6 +152,30 @@ for (const file of [
   'favicon.ico',
 ]) {
   if (!existsSync(join(dist, file))) problems.push(`missing ${file}`)
+}
+
+// 6b. Media: every <video> a page uses, and its poster, is in the build, and no file is over
+// Cloudflare's 25 MiB limit for a single static asset (it would fail to deploy).
+const MAX_ASSET_BYTES = 25 * 1024 * 1024
+for (const full of allFiles(dist)) {
+  const bytes = statSync(full).size
+  if (bytes > MAX_ASSET_BYTES) {
+    const file = relative(dist, full).replaceAll('\\', '/')
+    problems.push(`${file}: ${(bytes / 1024 / 1024).toFixed(1)} MiB, over the 25 MiB asset limit`)
+  }
+}
+for (const full of allFiles(dist).filter((f) => f.endsWith('.html'))) {
+  const html = readFileSync(full, 'utf8')
+  const refs = [...html.matchAll(/<video[^>]*>/g)].flatMap(([tag]) =>
+    [...tag.matchAll(/\s(?:src|poster)="([^"]+)"/g)].map((m) => m[1]!),
+  )
+  for (const src of refs) {
+    if (!src.startsWith('/') || !existsSync(join(dist, src))) {
+      problems.push(
+        `${relative(dist, full).replaceAll('\\', '/')}: video file ${src} is not in the build`,
+      )
+    }
+  }
 }
 
 // 7. B-Bot's knowledge: private and placeholder-free, and every fact in it
