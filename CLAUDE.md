@@ -16,6 +16,7 @@ This repo is public, including this file. Keep it free of secrets and private no
 - **Show how the work was done.** Ben uses an agentic workflow. Each project page has a short "How I built it" section: what was delegated, what Ben decided, how it was verified, and one place where an AI suggestion was wrong and how it was caught. Concrete examples only; no speed claims, no "wrote zero lines."
 - **Proof, not claims.** Work in this repo is done when there is evidence it works (see Verification), not when it looks done.
 - **Content lives in typed data files** in `src/data/` (site, about, resume, projects, bbot). Pages render from data; copy changes never require touching components.
+- **Curly apostrophes and quotes** (’ ‘ “ ”) in all site copy, whatever the source uses, including text Ben supplies. Straight quotes only in code: code blocks and excerpts, inline `code` spans, URLs and other non-prose fields. `src/data/__tests__/typography.spec.ts` enforces this for the data files.
 - **Public-repo quality:** lint, type-check, unit tests, CI on pull requests, a clear README. **No secrets in the repo, ever**: API keys live only in Cloudflare Worker secrets (production) and a git-ignored `.dev.vars` (local).
 - **Privacy:** nothing from The Clearing's identity kernel (`kernel.ts`), its `data/` directory, or its consolidation prompt appears on the site, in B-Bot's knowledge, or in this repo. Describe the kernel's function only.
 - **Readable without JavaScript and without B-Bot.** Every fact B-Bot can give also exists on a normal page.

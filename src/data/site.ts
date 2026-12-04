@@ -40,7 +40,7 @@ export const site: Site = {
     bbot: {
       title: 'How B-Bot works — Ben Schulzke',
       description:
-        "How B-Bot, the AI assistant on this site, answers only from the site's own content and is protected against abuse and runaway cost.",
+        'How B-Bot, the AI assistant on this site, answers only from the site’s own content and is protected against abuse and runaway cost.',
     },
     contact: {
       title: 'Contact — Ben Schulzke',

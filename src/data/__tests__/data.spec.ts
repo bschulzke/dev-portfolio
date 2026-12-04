@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, it, expect } from 'vitest'
 
+import { about } from '../about'
 import { allProjects, findProject, projects } from '../projects'
+import { resume } from '../resume'
 import { prerenderPaths, projectPath, sitemapPaths } from '../../router/paths'
 import { site } from '../site'
 import { collectTodos, filled, filledItems, isFilled, todo } from '../todo'
@@ -88,6 +90,30 @@ describe('projects', () => {
     const timer = allProjects.find((p) => p.slug === 'loop-timer')
     const media = filled(timer?.media)
     expect(media?.kind).not.toBe('embed')
+  })
+})
+
+describe('about', () => {
+  it('has its bio and acting line filled in', () => {
+    expect(filled(about.bio)?.length).toBe(4)
+    expect(filled(about.acting)).toBeDefined()
+  })
+
+  it('sends readers on to a published case study, then the resume and email', () => {
+    expect(about.nextSteps.primary.href).toBe(projectPath('the-clearing'))
+    expect(findProject('the-clearing')).toBeDefined()
+    expect(prerenderPaths).toContain(about.nextSteps.primary.href)
+    expect(about.nextSteps.secondary.map((l) => l.href)).toEqual([
+      '/resume',
+      `mailto:${filled(site.email)}`,
+    ])
+  })
+
+  // The bio names these employers; the resume must list them too.
+  it.each(['Beast Code', 'Gadzoom'])('names %s, which the resume lists', (organization) => {
+    expect((filled(about.bio) ?? []).join(' ')).toContain(organization)
+    const resumeOrgs = (filled(resume.experience) ?? []).map((e) => e.organization)
+    expect(resumeOrgs).toContain(organization)
   })
 })
 

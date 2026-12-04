@@ -44,6 +44,11 @@ export interface Education {
 
 export interface About {
   bio: Pending<string[]>
+  /** Shown after the bio: one main link, then smaller secondary links. */
+  nextSteps: {
+    primary: Link
+    secondary: Link[]
+  }
   education: Education
   /** One line on acting as a differentiator (presenting, communication). */
   acting: Pending<string>

@@ -12,8 +12,8 @@ export const bbot: BBot = {
   intro:
     'B-Bot is a small chat assistant that answers questions about Ben and his work, in the third person. This page describes how it is designed to work.',
   grounding: [
-    "It answers only from a knowledge document generated at build time from the same data files that render this site's pages, so every fact it can give also exists on a normal page.",
-    "If the answer isn't in that document, it says so and points to the relevant page or to Ben's email. It does not guess about Ben.",
+    'It answers only from a knowledge document generated at build time from the same data files that render this site’s pages, so every fact it can give also exists on a normal page.',
+    'If the answer isn’t in that document, it says so and points to the relevant page or to Ben’s email. It does not guess about Ben.',
     'It stays on topic, politely declines anything else, and has no tools.',
     'It uses a small, inexpensive Claude model with prompt caching for the knowledge document, and streams its replies.',
   ],

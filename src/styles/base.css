@@ -138,6 +138,16 @@ main:focus {
   margin-top: 0;
 }
 
+/* About: one main next step after the bio, then smaller secondary links. */
+.next-steps {
+  margin-block: var(--space-4) var(--space-5);
+}
+
+.next-steps__primary {
+  margin-bottom: var(--space-2);
+  font-size: var(--step-1);
+}
+
 .lede {
   font-size: var(--step-1);
   line-height: 1.45;
