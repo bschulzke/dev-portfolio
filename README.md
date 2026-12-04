@@ -90,7 +90,7 @@ The end-to-end tests start their own `wrangler dev` on port 8789 with separate l
 
 `npm run check:dist` verifies the built site: every expected page exists and no others do; every page has a unique title, meta description, Open Graph tags, and a canonical link (or `noindex`); no placeholders and no inline scripts or styles (the CSP forbids them); the sitemap lists exactly the indexable pages; and every line of B-Bot's knowledge document appears on a page.
 
-CI (`.github/workflows/ci.yml`) runs lint, format check, type-check, a freshness check of the generated Worker types, unit tests, build and `check:dist` on every pull request and on pushes to `development` and `main`.
+CI (`.github/workflows/ci.yml`) runs lint, format check, type-check, a freshness check of the generated Worker types, unit tests, build and `check:dist` on every pull request and on pushes to `main`.
 
 ## Deployment
 
