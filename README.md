@@ -85,7 +85,7 @@ npm run check:prerender # same as check:dist: titles, descriptions, Open Graph, 
 
 `npm run screenshots` runs axe and the sideways-scroll check too, and also saves focus-ring shots of a link and the B-Bot launcher.
 
-The end-to-end tests start their own `wrangler dev` on port 8789 with separate local state (`.wrangler/e2e-state`), so they never touch the development Worker on 8787 that Vite forwards `/api/*` to. They never reuse a running server: if something still holds 8789, the run fails instead of testing a stale Worker.
+The end-to-end tests start their own `wrangler dev` on port 8789 with separate local state (`.wrangler/e2e-state`), so they never touch the development Worker on 8787 that Vite forwards `/api/*` to. They never reuse a running server: if something still holds 8789, the run fails instead of testing a stale Worker. That Worker loads `e2e/worker.env` instead of `.dev.vars`: B-Bot's mock mode, Turnstile's test secret and a throwaway signing key, all public and test-only. So browser tests never call Anthropic and need no secrets, in CI or locally; `e2e/bbot.spec.ts` drives a whole conversation that way. It stubs the Turnstile widget script, so the browser loads nothing from Cloudflare; the Worker's server-side siteverify call still goes to Cloudflare, so the test needs network access for that.
 
 `npm run check:dist` verifies the built site: every expected page exists and no others do; every page has a unique title, meta description, Open Graph tags, and a canonical link (or `noindex`); no placeholders and no inline scripts or styles (the CSP forbids them); the sitemap lists exactly the indexable pages; and every line of B-Bot's knowledge document appears on a page.
 
@@ -134,6 +134,10 @@ B-Bot shows only when `status` in `src/data/bbot.ts` is `'live'` and the site ke
 4. Worker secrets: `npx wrangler secret put` for each of `ANTHROPIC_API_KEY`, `TURNSTILE_SECRET_KEY`, `SESSION_SIGNING_KEY` (at least 32 random characters) and `DIGEST_TO`.
 
 For local development, put the same names in `.dev.vars`. Turnstile's test secret `1x0000000000000000000000000000000AA` accepts the dummy token `XXXX.DUMMY.TOKEN.XXXX`. Test the digest with `curl http://127.0.0.1:8787/cdn-cgi/local/scheduled`; locally the email is written to `.wrangler/tmp/` instead of being sent.
+
+### Mock mode
+
+With `BBOT_MOCK=true` (in `.dev.vars`, or the browser tests' `e2e/worker.env`), `/api/chat` streams a fixed placeholder reply instead of calling Anthropic, and needs no API key (`worker/bbot/mock.ts`). Everything else still runs: Turnstile, sessions, rate limits, request caps and the ledger, which records mock replies at no cost with the outcome `mock`, so they never pass for real answers. Only the exact value `true` turns it on, and only for requests to a loopback host (`localhost`, `127.0.0.1`, `[::1]`), which only `wrangler dev` serves. On the deployed Worker the flag is ignored and logged, even if it is set as a secret or dashboard variable, and a unit test also fails if `wrangler.jsonc` ever sets it.
 
 ## Secrets
 

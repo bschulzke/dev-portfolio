@@ -27,7 +27,7 @@ export function utcDay(ms: number): string {
 export type ReserveResult =
   { ok: true; reservationId: string; turn: number } | { ok: false; reason: 'budget' | 'turns' }
 
-export type Outcome = 'answered' | 'truncated' | 'refusal' | 'error'
+export type Outcome = 'answered' | 'truncated' | 'refusal' | 'error' | 'mock'
 
 export interface SettleInput {
   reservationId: string

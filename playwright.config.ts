@@ -1,6 +1,8 @@
 import process from 'node:process'
 import { defineConfig, devices } from '@playwright/test'
 
+import { workerServer } from './e2e/support/worker.ts'
+
 /**
  * Read environment variables from file.
  * https://github.com/motdotla/dotenv
@@ -102,9 +104,5 @@ export default defineConfig({
    * (`wrangler dev` on 8787, where Vite sends /api/*). No reuse: if a leftover
    * server holds the port, the run fails loudly instead of testing a stale one.
    */
-  webServer: {
-    command: 'npx wrangler dev --port 8789 --ip 127.0.0.1 --persist-to .wrangler/e2e-state',
-    url: 'http://127.0.0.1:8789',
-    reuseExistingServer: false,
-  },
+  webServer: workerServer,
 })

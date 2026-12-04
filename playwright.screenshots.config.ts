@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
+import { workerServer } from './e2e/support/worker.ts'
+
 /**
  * `npm run screenshots`: every route at 390 px and 1280 px, light and dark,
  * saved to screenshots/ (git-ignored), with the axe scan and the sideways-
@@ -17,9 +19,5 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: 'http://127.0.0.1:8789',
   },
-  webServer: {
-    command: 'npx wrangler dev --port 8789 --ip 127.0.0.1 --persist-to .wrangler/e2e-state',
-    url: 'http://127.0.0.1:8789',
-    reuseExistingServer: false,
-  },
+  webServer: workerServer,
 })

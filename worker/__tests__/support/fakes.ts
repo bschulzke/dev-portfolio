@@ -64,10 +64,12 @@ export function setup(
   const verifyTurnstile = vi.fn<BBotDeps['verifyTurnstile']>(
     async (_secret, token) => token === 'good',
   )
+  /** Creates the Anthropic client; mock mode must never call it. */
+  const modelFactory = vi.fn<BBotDeps['model']>(() => model.client)
   const deps: BBotDeps = {
     nowMs: () => now,
     ledger: () => ledger,
-    model: () => model.client,
+    model: modelFactory,
     verifyTurnstile,
   }
   const limiter = {
@@ -87,6 +89,7 @@ export function setup(
     core,
     ledger,
     model,
+    modelFactory,
     verifyTurnstile,
     limiter,
     assets,

@@ -7,6 +7,7 @@ import { securityHeaders } from '../security-headers.ts'
 import { MAX_BODY_BYTES, MESSAGES, SESSION_TTL_SECONDS } from './config.ts'
 import { knowledgeDocument, SYSTEM_INSTRUCTIONS } from './knowledge.ts'
 import type { Outcome, ReserveResult, SettleInput } from './ledger-core.ts'
+import { isMockMode, mockClient } from './mock.ts'
 import type { ModelClient, ReplyStream } from './model.ts'
 import {
   costNano,
@@ -35,6 +36,8 @@ export interface BBotEnv {
   CHAT_LIMITER: RateLimiter
   SESSION_LIMITER: RateLimiter
   ANTHROPIC_API_KEY?: string
+  /** "true" turns on mock mode, on a loopback host only (worker/bbot/mock.ts). */
+  BBOT_MOCK?: string
   TURNSTILE_SECRET_KEY?: string
   SESSION_SIGNING_KEY?: string
 }
@@ -105,7 +108,11 @@ export async function handleChat(
   deps: BBotDeps,
 ): Promise<Response> {
   if (request.method !== 'POST') return error('method', 405)
-  if (!env.ANTHROPIC_API_KEY || !env.SESSION_SIGNING_KEY) return error('unavailable', 503)
+  // Mock mode needs no API key: it never calls Anthropic.
+  const mock = isMockMode(env, request)
+  if ((!mock && !env.ANTHROPIC_API_KEY) || !env.SESSION_SIGNING_KEY) {
+    return error('unavailable', 503)
+  }
 
   const auth = request.headers.get('Authorization') ?? ''
   const session = auth.startsWith('Bearer ')
@@ -154,11 +161,15 @@ export async function handleChat(
     let reply: ReplyStream | undefined
     let settle: Omit<SettleInput, 'nowMs'>
     try {
-      reply = deps.model(env.ANTHROPIC_API_KEY!).stream(SYSTEM, messages)
+      const model = mock ? mockClient : deps.model(env.ANTHROPIC_API_KEY!)
+      reply = model.stream(SYSTEM, messages)
       for await (const chunk of reply.text()) await write({ type: 'text', text: chunk })
       const { stopReason, usage } = await reply.final()
-      const outcome: Outcome =
-        stopReason === 'refusal'
+      // Mock replies get their own outcome, so the question log and digest
+      // never count them as real answers.
+      const outcome: Outcome = mock
+        ? 'mock'
+        : stopReason === 'refusal'
           ? 'refusal'
           : stopReason === 'max_tokens'
             ? 'truncated'
