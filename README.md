@@ -40,6 +40,7 @@ Requires Node 24 (see `.nvmrc`).
 
 ```sh
 npm install
+npm run dev:worker       # B-Bot's Worker (wrangler dev) on :8787, for npm run dev to proxy /api/* to
 npm run dev              # Vite dev server with hot reload; /api/* is proxied to wrangler dev on :8787
 npm run preview:worker   # build, then serve dist/ through the real Worker with wrangler dev
 ```
@@ -89,11 +90,11 @@ The end-to-end tests start their own `wrangler dev` on port 8789 with separate l
 
 `npm run check:dist` verifies the built site: every expected page exists and no others do; every page has a unique title, meta description, Open Graph tags, and a canonical link (or `noindex`); no placeholders and no inline scripts or styles (the CSP forbids them); the sitemap lists exactly the indexable pages; and every line of B-Bot's knowledge document appears on a page.
 
-CI (`.github/workflows/ci.yml`) runs lint, format check, type-check, a freshness check of the generated Worker types, unit tests, build and `check:dist` on every pull request and on pushes to `development` and `main`.
+CI (`.github/workflows/ci.yml`) runs lint, format check, type-check, a freshness check of the generated Worker types, unit tests, build and `check:dist` on every pull request and on pushes to `main`.
 
 ## Deployment
 
-- **Branches:** until launch, work happens directly on `main`. After launch, work may move to `development`, with releases going out by merging to `main`.
+- **Branches:** each change gets its own feature branch from `main` (e.g. `fix/wrangler-dev-origin`) and goes back by pull request, using `.github/pull_request_template.md`. GitHub requires CI to pass first, and every merge to `main` deploys to production.
 - **Hosting:** one Cloudflare Worker (`wrangler.jsonc`). Static assets come from `dist/`; only `/api/*` runs the Worker script. Unknown paths get `404.html` with a 404 status. `/about` serves `about.html` directly.
 - **Domain:** served only at `dev.benschulzke.com`, a Worker custom domain (`routes` in `wrangler.jsonc`); the `workers.dev` URL is off.
 - **Builds:** Cloudflare Workers Builds (Cloudflare's Git integration) builds with `npm run build && npx vitest run` and deploys with `npx wrangler deploy`. Pushes to `main` deploy production. Non-production branch builds are off: Cloudflare doesn't generate version (preview) URLs for a Worker with a Durable Object, so `preview_urls` is off too. No Cloudflare credentials are stored in GitHub.
@@ -138,6 +139,8 @@ For local development, put the same names in `.dev.vars`. Turnstile's test secre
 ### Mock mode
 
 With `BBOT_MOCK=true` (in `.dev.vars`, or the browser tests' `e2e/worker.env`), `/api/chat` streams a fixed placeholder reply instead of calling Anthropic, and needs no API key (`worker/bbot/mock.ts`). Everything else still runs: Turnstile, sessions, rate limits, request caps and the ledger, which records mock replies at no cost with the outcome `mock`, so they never pass for real answers. Only the exact value `true` turns it on, and only for requests to a loopback host (`localhost`, `127.0.0.1`, `[::1]`), which only `wrangler dev` serves. On the deployed Worker the flag is ignored and logged, even if it is set as a secret or dashboard variable, and a unit test also fails if `wrangler.jsonc` ever sets it.
+
+Start `wrangler dev` through the npm scripts (`dev:worker`, `preview:worker`) or with `--infer-origin-from-routes=false`. Otherwise `wrangler dev` presents every request as coming to the custom-domain route, `dev.benschulzke.com`, so mock mode stays off.
 
 ## Secrets
 
