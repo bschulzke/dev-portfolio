@@ -60,7 +60,7 @@ The definition of "done" for every task in this repo.
 - CI (GitHub Actions) on pull requests and pushes to `main`: lint, type-check, unit tests, build, prerender check. Add the axe scan once the screenshot script exists.
 
 ## Design
-- Direction: TODO(Ben). Until it's set, keep layouts minimal and neutral; don't invest in styling.
+- Direction: "Technical journal". Source Serif 4 for text and Source Code Pro for code and labels (both self-hosted through Fontsource, since the CSP allows fonts only from the site itself); warm paper and ink with one oxblood accent; a dark theme following the system setting. Colours, type and spacing live only as tokens in `src/styles/tokens.css`; `src/styles/base.css` uses only tokens.
 - Constraints whatever the direction: readable first (long-form case studies are the core content: comfortable line length, strong type hierarchy, good code-block styling); light and dark themes following the system setting; WCAG AA contrast; responsive; no gimmicks that slow pages down or hide content (avoid terminal/"hacker" clichés, heavy animation, skill bars).
 - Build it as a small design system (CSS custom properties for colour, type scale and spacing, plus a handful of base components) so the B-Bot UI and the Connect 4 embed inherit it.
 
@@ -77,49 +77,11 @@ The definition of "done" for every task in this repo.
 ## Case-study page template
 Headline naming the system property (not the category) → 2–3 sentence summary → stack and role → architecture diagram or screenshot → one deep-dive story → supporting details (short) → How I built it → weaknesses / what I'd do differently → links (live, repo, or "private: annotated excerpts below").
 
-## Projects (in this order)
-
-### 1. Shenan-Again Loop Timer
-- Repo: https://github.com/bschulzke/timer-server (public). Live: https://timer.tinytabletops.com
-- What it is: a shared, real-time game timer for a tabletop game. One small Node server (~335 lines) plus a single-page client; devices connect over one WebSocket; games persist to disk so restarts don't lose them; idle games expire after 72 hours.
-- Stories:
-  - **Real-time sync:** server-authoritative GM role with a takeover rule (a player can take the clock only after the GM has been gone 25 seconds; the original GM can always reclaim it); devices sync to the server's clock so a phone with a wrong clock still counts correctly; per-tab device identity using browser locks.
-  - **A lost update designed out** (the deep dive): the Luck Dice count changes only through a delta operation, so simultaneous taps from several players all count and a clock write never undoes a spend. The delta design was in the counter's first commit, so it was never a shipped bug; it was the agent's design.
-  - **Defensive input handling:** every field validated, per-connection rate limiting, messages over 8 KB refused.
-  - **Deployment security:** images built on GitHub Actions, pushed to GHCR and deployed by digest; the production SSH key lives in a GitHub environment only `main` can use; on the droplet each SSH key is locked to a forced command (`timer-live` accepts only `live`; `timer-preview` refuses it); a merge can't change the deploy script. Per-PR preview environments at `<n>.preview.tinytabletops.com`.
-  - **Testing:** protocol tests plus end-to-end tests written with Playwright for Python, driving two real browsers. The GitHub workflows don't run them.
-- Media: link to the live site plus a short screen recording of two devices staying in sync (TODO(Ben)). **Do not embed the live app** (embedded visits would create games on the production server).
-
-### 2. The Clearing
-- Repo is **private**. Feature annotated excerpts and diagrams, or a sanitized public subset (checkpoint serializer, context manager, cost accounting, Discord client, tests). TODO(Ben): which. Never include `kernel.ts`, `data/`, `.env` or `agent/consolidation.ts`.
-- **Headline framing:** a stateful service that has run unattended since June 2026 on a fixed budget. Not "I built an AI agent."
-- **Numbers (from Ben):**
-  - Running unattended on a 1 vCPU / 1 GB DigitalOcean droplet **since June 21, 2026, and still running**. Phrase duration relative to that date ("since June 2026"), never as a month count that goes stale. Container restarts have happened in that time; state survived them via the checkpoint.
-  - **$20–25 a month against a hard $30 monthly limit it has never hit.** Headline number. Enforcement, stated precisely: the $30 stop is at the account level (prepaid credit), not in code; in code, the agent sees its month-to-date spend, remaining budget and context usage at every wake and paces itself.
-- **Facts:** TypeScript on Node 22, Docker. ~2,200 lines across 14 modules plus tests. Hand-rolled tool-use loop against the Anthropic Messages API (no agent framework). Nine tools. Atomic checkpoint writes (temp file then rename). Spend tracked per turn across input, cache-write, cache-read and output tokens plus web-search requests (prompt caching not yet enabled, so the cache classes are currently zero). Two deployments from one codebase, configured by environment (tool definitions are built by a factory because their descriptions include per-deployment config).
-- **Motivation: one sentence only**, e.g. "The project asks whether an LLM agent can keep continuity across months of interrupted execution, which is why identity is held separately from the history it compresses." Don't expand on it.
-- **Deep dive: the read cursor with two owners.** The position in the message stream lived in two places (checkpoint and a derived state file), and it advanced from the post-filter list, so filtered messages were acknowledged without being delivered. Symptom: told thirty messages had arrived, then read zero.
-- **Second story: one invariant, four ways to break it.** The Messages API requires every assistant `tool_use` to be followed by a matching `tool_result`. A code review found four paths that could save a context violating that rule (output truncated mid-tool-call; `end_cycle` not being the last tool call; a tool throwing; the context refusing the results message) — any one would make every later cycle fail on its first API call, indefinitely, with only log lines to show for it. Fixed centrally: one function enforces the invariant before every API call, before every checkpoint save and after loading, repairing with explicit error results, so an already-damaged checkpoint heals itself. Tool exceptions became error results instead of crashes. Verified with tests shown failing against the pre-fix code, then passing.
-- **Third story: recovery that refuses to forget.** A corrupt or unknown-version checkpoint used to make the loader start fresh from cycle 0, and the next save overwrote the old file, even though periodic backups existed. Now: the bad file is quarantined (renamed, kept as evidence), the newest valid backup is loaded with a loud log, and if history exists but nothing is valid, the process refuses to start rather than silently resetting. Loaded checkpoints are validated for shape, not just parsed.
-- **Supporting stories (short):** the `!m.author.bot` filter that silently hid a second agent instance (fixed by comparing identities via a cached `/users/@me`); the `stop_reason` branch that handled only `end_turn`, so hitting the output cap left a null wake time (first diagnosis was wrong; logs disproved it); a missing pricing-table row that billed one deployment at another model's rates (~40% off, no error); rejecting a mounted Docker socket for self-redeployment in favour of a host-side supervisor design (sentinel-file signalling, automatic `git reset --hard` rollback). **The supervisor is designed, not built** — always say so.
-- **Features worth a short section each:**
-  - **Discord as the communication channel**, written directly against REST v10 with `fetch` (no client library): long replies split at Discord's 2,000-character limit on paragraph, then line, then word boundaries; threaded replies; outbound file attachments via multipart; inbound attachments read through a pipeline with a host allowlist (Discord CDN only), byte caps (2 MB text, 10 MB PDF), MIME/extension gating, a 15,000-character cap, and PDF text-layer extraction (pdfjs) that reports a scan with no text layer as an explicit error rather than an empty string.
-  - **Agent-to-agent communication:** two independently configured instances share a Discord channel and can message each other (this is what exposed the `!m.author.bot` bug).
-  - **Self-scheduling within bounds:** the agent picks its next wake time (minimum 30 minutes, maximum 7 days, default 48 hours if it doesn't choose); in practice it wakes about every two days. Sleep is wall-clock polling, so it survives container or host pauses.
-  - **Layered context limits:** an advisory threshold, automatic consolidation as a fallback to agent-requested consolidation, and a hard ceiling that refuses messages. Consolidation keeps the current cycle verbatim, compresses only older history, and aborts without saving if the summary is truncated or empty, so it never stores partial memory.
-  - Path sandboxing by resolved-path containment.
-- **Weaknesses / what I'd do differently:** the cursor should have had a single owner from the start; the token estimator is a character-count heuristic; prompt caching isn't used yet (the largest available cost saving); unknown models still fall back silently to default pricing (the same shape as the billing bug); test coverage is new and narrow (checkpoint recovery and the tool-use invariant).
-
-### 3. benschulzke.com (acting portfolio)
-- Live: https://benschulzke.com. Repo (public): https://github.com/bschulzke/theater-profile
-- Stories: Vue 3 + TypeScript with prerendering for search; a typed content layer that enforces rules (required photo credits, flagged shared praise); image pipeline (responsive WebP, EXIF stripping); accessibility work; built with an agentic workflow (spec first, plan review, human decisions); hosting migration Netlify → Cloudflare Pages → a static-assets Cloudflare Worker, with the reasons (Netlify's credit system and a badge that can't be removed; DNS and hosting in one place at Cloudflare; Pages is the legacy option, so the agent's Pages setup was replaced with a Worker the same day), including moving DNS and email routing without breaking either.
-- Source material: the repo's commit history and code, Ben's project log (TODO(Ben): add if he has a copy), plus Ben's interview answers.
-
-### 4. Connect 4
-- Repo: https://github.com/bschulzke/connect-4-vue (2023; being modernized in its own repo).
-- What it is: Connect 4 against an alpha-beta search AI running in a Web Worker, with adjustable difficulty (the lowest levels deliberately make some bad moves), hints, and colour and player selection.
-- **Embed the playable game** on its project page (client-side only, no server cost): deploy the modernized app separately and embed it in a sandboxed iframe, with a keyboard-accessible "open full screen" link.
-- Story: the modernization itself (Vue CLI → Vite, TypeScript, Composition API, unit tests for win detection and the AI, accessibility), with a short before/after.
+## Projects
+`src/data/projects.ts` is the authoritative source for each project's facts, numbers, stories and links, and for their order. Change project content there, not here. Rules that still apply:
+- **Shenan-Again Loop Timer:** link to the live site; **don't embed the live app** (embedded visits would create games on the production server).
+- **The Clearing:** the repo is private, so the page shows annotated excerpts and diagrams, never links. Never include `kernel.ts`, `data/`, `.env` or `agent/consolidation.ts`. Phrase how long it has run relative to its start date ("since June 2026"), never as a month count that goes stale. The self-redeployment supervisor is designed, not built; always say so.
+- **Connect 4** (unpublished until build step 5): embed the modernized game (client-side only, no server cost), deployed separately, in a sandboxed iframe with a keyboard-accessible "open full screen" link. Its story is the modernization itself (Vue CLI → Vite, TypeScript, Composition API, unit tests for win detection and the AI, accessibility), with a short before/after.
 
 ## B-Bot
 - **Speaks about Ben in the third person.** Always-visible label: "B-Bot is an AI assistant that answers questions about Ben. It can be wrong — check the pages or email Ben."
@@ -141,15 +103,13 @@ Headline naming the system property (not the category) → 2–3 sentence summar
 ## Build order
 1. Content layer, routes and page shells with placeholders; prerendering; Worker config with a stub `/api/*`; verification tooling (prerender check, screenshot + axe script, PR template); CI; deploy behind Access.
 2. Project pages (timer and acting site first, then The Clearing).
-3. Design pass: agree a direction (homepage first, then a case-study page), then apply the design system site-wide.
+3. Design pass: agree a direction (homepage first, then a case-study page), then apply the design system site-wide. Done ("Technical journal").
 4. B-Bot backend with every protection in place and its acceptance checks passing (including the circuit breaker), then the UI.
 5. Connect 4 modernization (separate repo), then embed.
 6. Custom domain, `workers_dev: false`, Search Console.
 
 ## Open items (TODO(Ben))
 - Current job/title and professional experience (Resume, About); GitHub and LinkedIn URLs.
-- The Clearing: optional dated cycle count; public subset vs. excerpts; architecture diagram image.
 - Timer: screen recording.
 - Acting site: project log copy, if available.
 - B-Bot: production monthly spend cap.
-- Design direction.

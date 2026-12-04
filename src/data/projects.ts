@@ -194,7 +194,7 @@ const clearing: Project = {
   name: 'The Clearing',
   featured: true,
   published: true,
-  headline: 'An autonomous LLM agent that runs on its own schedule, on a fixed budget',
+  headline: 'A stateful service that runs unattended for months on a fixed budget',
   summary:
     'An LLM agent that wakes on its own schedule, reads its Discord channel, keeps a journal, reads its files and searches the web, then decides when to wake next, anywhere from half an hour to a week later. Two instances, the original and a sibling, run from the same code and share the channel, talking to each other as well as to me. It costs $20–25 a month against a $30 prepaid limit it has never hit, and its state has survived container restarts through its checkpoint.',
   motivation:
@@ -526,7 +526,7 @@ function getPricing(model: string) {
     {
       title: 'Agent-to-agent communication',
       summary:
-        'The original instance and the sibling share share a Discord channel and can message each other. This is what exposed the bot-filter bug.',
+        'The original instance and the sibling share a Discord channel and can message each other. This is what exposed the bot-filter bug.',
     },
     {
       title: 'Self-scheduling within bounds',

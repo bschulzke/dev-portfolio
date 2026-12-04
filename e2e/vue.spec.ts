@@ -69,7 +69,7 @@ test.describe('without JavaScript', () => {
     await expect(page.locator('h1')).toHaveText('Ben Schulzke')
     await page.getByRole('link', { name: 'The Clearing' }).click()
     await expect(page.locator('h1')).toHaveText(
-      'A stateful service that has run unattended since June 2026 on a fixed budget',
+      'A stateful service that runs unattended for months on a fixed budget',
     )
   })
 })
