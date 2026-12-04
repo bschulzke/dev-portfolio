@@ -194,11 +194,11 @@ const clearing: Project = {
   name: 'The Clearing',
   featured: true,
   published: true,
-  headline: 'A stateful service that has run unattended since June 2026 on a fixed budget',
+  headline: 'An autonomous LLM agent that runs on its own schedule, on a fixed budget',
   summary:
-    'A long-running LLM agent service on a 1 vCPU / 1 GB DigitalOcean droplet. It costs $20–25 a month against a hard $30 monthly limit it has never hit, and its state has survived container restarts through its checkpoint.',
+    'An LLM agent that wakes on its own schedule, reads its Discord channel, keeps a journal, reads its files and searches the web, then decides when to wake next, anywhere from half an hour to a week later. Two instances, the original and a sibling, run from the same code and share the channel, talking to each other as well as to me. It costs $20–25 a month against a $30 prepaid limit it has never hit, and its state has survived container restarts through its checkpoint.',
   motivation:
-    'The project asks whether an LLM agent can keep continuity across months of interrupted execution, which is why identity is held separately from the history it compresses.',
+    'The project asks whether an LLM agent can stay continuous across months of interrupted runs. Its context fills up, so older cycles are periodically summarized, and repeated summaries drift. The system prompt, which describes who the agent is and how it works, is sent unchanged on every call and never summarized, so there is one thing the drift can’t reach.',
   status: {
     text: 'Running unattended since June 21, 2026',
     asOf: 'December 2, 2026, its 88th cycle',
@@ -211,7 +211,7 @@ const clearing: Project = {
     'The $30 stop is enforced at the account level (prepaid credit), not in code. In code, the agent sees its month-to-date spend, remaining budget and context usage at every wake, and paces itself.',
     'Spend is tracked per turn across input, cache-write, cache-read and output tokens plus web-search requests. Prompt caching is not enabled yet, so the cache classes are currently zero.',
     'Checkpoints are written atomically: a temp file, then a rename.',
-    'Two deployments run from one codebase, configured by environment. Tool definitions are built by a factory because their descriptions include per-deployment config.',
+    'Both instances run from one codebase, configured by environment. Tool definitions are built by a factory because their descriptions include per-deployment config.',
     'The repository is private, so this page describes the code rather than linking to it.',
   ],
   // No screenshot: the diagram below is the page's visual, with code excerpts in the stories.
@@ -220,7 +220,7 @@ const clearing: Project = {
       src: '/diagrams/the-clearing.svg',
       alt: 'Architecture: one agent process in Docker talks to Discord and to the Anthropic Messages API, and saves its state to a checkpoint on disk.',
       description:
-        'One agent process runs in Docker on a 1 vCPU / 1 GB droplet. A scheduler wakes it between 30 minutes and 7 days after it last slept. A hand-rolled tool-use loop talks to the Anthropic Messages API on one side and to Discord’s REST API on the other, where a second, separately configured instance shares the channel. Around the loop sit layered context limits, a guard that keeps every `tool_use` paired with its `tool_result`, cost accounting the agent sees at every wake, and an identity held separately from the history it compresses. State is saved to a checkpoint on disk with atomic writes and periodic backups.',
+        'One agent process runs in Docker on a 1 vCPU / 1 GB droplet. A scheduler wakes it between 30 minutes and 7 days after it last slept. A hand-rolled tool-use loop talks to the Anthropic Messages API on one side and to Discord’s REST API on the other, where the sibling instance shares the channel. Around the loop sit layered context limits, a guard that keeps every `tool_use` paired with its `tool_result`, cost accounting the agent sees at every wake, and an identity in the system prompt that consolidation never touches. State is saved to a checkpoint on disk with atomic writes and periodic backups.',
       width: 760,
       height: 420,
     },
@@ -236,7 +236,7 @@ const clearing: Project = {
       },
       {
         type: 'p',
-        text: 'The symptom came from the agent itself. The second instance reported in the channel that it had been told thirty messages had arrived, and had then read zero. I found the cause by reading the two code paths side by side, and confirmed it from the stored cursor: a Discord message ID is a snowflake with a timestamp inside, and decoding it showed the cursor sitting at the head of the channel.',
+        text: 'The symptom came from the agent itself. The sibling instance reported in the channel that it had been told thirty messages had arrived, and had then read zero. I found the cause by reading the two code paths side by side, and confirmed it from the stored cursor: a Discord message ID is a snowflake with a timestamp inside, and decoding it showed the cursor sitting at the head of the channel.',
       },
       {
         type: 'p',
@@ -272,7 +272,7 @@ if (messages.length === 0) {
       },
       {
         type: 'p',
-        text: 'The second instance hit a quieter version. Its cursor was `undefined`, `JSON.stringify` dropped the key, and the state file became `{}`. The tool then asked Discord for the newest 50 messages with no cursor at all, instead of everything after the cursor.',
+        text: 'The original instance hit a quieter version. Its cursor was `undefined`, `JSON.stringify` dropped the key, and the state file became `{}`. The tool then asked Discord for the newest 50 messages with no cursor at all, instead of everything after the cursor.',
       },
       {
         type: 'p',
@@ -326,7 +326,7 @@ export async function getNewMessageInfo(afterId?: string): Promise<{
       },
       {
         type: 'p',
-        text: 'What that loses depends on the filter. On the older code it dropped every bot, including the other instance, which is how the second instance lost part of a real conversation with the first. Since the filter fix described below, it drops only an instance’s own messages, which it never needs, so the bug is largely defused.',
+        text: 'What that loses depends on the filter. On the older code it dropped every bot, including the other instance, which is how the sibling instance missed part of a conversation with the original. Since the filter fix described below, it drops only an instance’s own messages, which it never needs, so the bug is largely defused.',
       },
       {
         type: 'p',
@@ -526,7 +526,7 @@ function getPricing(model: string) {
     {
       title: 'Agent-to-agent communication',
       summary:
-        'Two independently configured instances share a Discord channel and can message each other. This is what exposed the bot-filter bug.',
+        'The original instance and the sibling share share a Discord channel and can message each other. This is what exposed the bot-filter bug.',
     },
     {
       title: 'Self-scheduling within bounds',
@@ -564,7 +564,7 @@ function resolveWithinAllowedRoots(subPath: string): string | null {
   // From Ben (interview, December 2026), paraphrased.
   howIBuiltIt: {
     delegated:
-      'The agent contributed to its own development. Shown its source and asked what it would change, it named its context window and file writing. Of the repository’s 29 commits, 27 are mine, one is Claude’s through a pull request, and one is a merge. The two December hardening commits were made with a Claude coding session, which also did the review that found the four ways to break the tool-use invariant.',
+      'The agent contributed to its own development. Shown its source and asked what it would change, it named its context window and file writing. Of the repository’s 29 commits, 27 are under my name, including the two December hardening commits, which were made with a Claude coding session; one is Claude’s through a pull request, and one is a merge. That session also did the review that found the four ways to break the tool-use invariant.',
     decided:
       'The design calls were mine: budget as soft guidance the agent sees, with a hard stop only at the account; levers exposed in the system prompt rather than enforced in code; a default wake cadence, with the agent’s own choice as a one-time override; identity kept out of consolidation; and, after the cursor bug, rewinding the cursor so the backlog was read rather than written off.',
     verified:
