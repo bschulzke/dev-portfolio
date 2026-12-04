@@ -94,7 +94,7 @@ Headline naming the system property (not the category) → 2–3 sentence summar
   3. Per-visitor rate limiting with the Workers Rate Limiting binding (approximate and per-location: a speed bump, not a cap).
   4. **Global daily budget circuit breaker:** a Durable Object counts tokens/requests per day; past the limit, `/api/chat` returns a friendly "B-Bot is done for today — email Ben" without calling Anthropic. Fails closed.
   5. Per-request caps: maximum input length, low `max_tokens`, maximum turns per conversation.
-  6. A dedicated Anthropic Console workspace for B-Bot with a monthly spend limit as the final backstop. TODO(Ben): monthly cap; derive the daily cap from it.
+  6. A dedicated Anthropic Console workspace for B-Bot with a monthly spend limit as the final backstop: $5 a month, so a daily cap of $0.16 (`MONTHLY_CAP_USD` in `worker/bbot/config.ts`).
 - **Graceful failure:** any upstream error (invalid or expired key, rate limiting, outage) shows visitors a friendly "B-Bot is offline right now — email Ben" message, never a raw error.
 - **Acceptance checks (automated, required before launch):** past the daily cap, `/api/chat` returns the friendly message and makes **no** upstream request; a missing or invalid Turnstile token is rejected; over-length input and over-limit turns are rejected; rate-limited requests get 429; an upstream 401 produces the offline message; no response body or log ever contains the API key; mock mode makes no upstream request.
 - **Logging:** keep question logs for review, without IP addresses or other identifiers beyond what rate limiting needs transiently. One-line privacy statement on the B-Bot page.
@@ -112,4 +112,3 @@ Headline naming the system property (not the category) → 2–3 sentence summar
 - Current job/title and professional experience (Resume, About); GitHub and LinkedIn URLs.
 - Timer: screen recording.
 - Acting site: project log copy, if available.
-- B-Bot: production monthly spend cap.

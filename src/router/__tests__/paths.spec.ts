@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
+import { bbot } from '../../data/bbot'
 import { canonicalUrl, htmlFileFor, noindexPaths, prerenderPaths, sitemapPaths } from '../paths'
 
 describe('paths', () => {
@@ -23,7 +24,9 @@ describe('paths', () => {
     expect(sitemapPaths).toContain('/')
   })
 
-  it('keeps B-Bot out of the sitemap while it is planned', () => {
-    expect(noindexPaths).toContain('/b-bot')
+  it('lists B-Bot in the sitemap only when it is live', () => {
+    const live = bbot.status === 'live'
+    expect(sitemapPaths.includes('/b-bot')).toBe(live)
+    expect(noindexPaths.includes('/b-bot')).toBe(!live)
   })
 })

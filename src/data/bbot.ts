@@ -1,16 +1,16 @@
-import { todo } from './todo.ts'
 import type { BBot } from './types.ts'
 
 const limits = { maxQuestionChars: 500, maxTurns: 10, maxHistoryChars: 12_000 }
 
-// B-Bot is not built yet (build step 3). While status is 'planned', the page is
-// noindex, out of the nav and sitemap, and describes the design as planned.
+// B-Bot shows on the site only when status is 'live' and the Turnstile site key
+// is filled in. Set status back to 'planned' to hide it: the launcher goes, and
+// the page becomes noindex and leaves the sitemap.
 export const bbot: BBot = {
-  status: 'planned',
+  status: 'live',
   label:
     'B-Bot is an AI assistant that answers questions about Ben. It can be wrong — check the pages or email Ben.',
   intro:
-    'B-Bot is a small chat assistant that answers questions about Ben and his work, in the third person. This page describes how it is designed to work.',
+    'B-Bot is a small chat assistant that answers questions about Ben and his work, in the third person. This page describes how it works.',
   grounding: [
     'It answers only from a knowledge document generated at build time from the same data files that render this site’s pages, so every fact it can give also exists on a normal page.',
     'If the answer isn’t in that document, it says so and points to the relevant page or to Ben’s email. It does not guess about Ben.',
@@ -50,7 +50,6 @@ export const bbot: BBot = {
   privacy:
     'Questions asked to B-Bot are logged for review and kept for 30 days, without IP addresses or other identifiers.',
   limits,
-  turnstileSiteKey: todo(
-    'Create a Turnstile widget for the site hostnames and paste its site key here.',
-  ),
+  // Public by design: Turnstile site keys are sent to every browser.
+  turnstileSiteKey: '0x4AAAAAAGfFNWVDwJ39-CwQ',
 }
