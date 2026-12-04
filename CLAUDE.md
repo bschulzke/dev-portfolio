@@ -58,6 +58,7 @@ The definition of "done" for every task in this repo.
 - One Cloudflare Worker: static assets for the site plus a Worker script for `/api/*` (B-Bot). Configured in `wrangler.jsonc`; Wrangler pinned as a devDependency; `_headers` for security headers, HSTS (`max-age=31536000`, no preload) and immutable caching of hashed assets; `404.html` for unknown routes.
 - Custom domain `dev.benschulzke.com` (benschulzke.com DNS is on Cloudflare), with `workers_dev: false`.
 - Branches: until the site is live, work directly on `main`. After launch, possibly switch to working on `development` and releasing by merging to `main`. No preview URLs: Cloudflare doesn't generate them for a Worker with a Durable Object.
+- Local Worker: start `wrangler dev` through the npm scripts (`dev:worker`, `preview:worker`) or with `--infer-origin-from-routes=false`; otherwise it presents every request as coming to `dev.benschulzke.com`, and B-Bot's mock mode (loopback hosts only) stays off.
 - CI (GitHub Actions) on pull requests and pushes to `main`: lint, type-check, unit tests, build, prerender check. Add the axe scan once the screenshot script exists.
 
 ## Design

@@ -40,6 +40,7 @@ Requires Node 24 (see `.nvmrc`).
 
 ```sh
 npm install
+npm run dev:worker       # B-Bot's Worker (wrangler dev) on :8787, for npm run dev to proxy /api/* to
 npm run dev              # Vite dev server with hot reload; /api/* is proxied to wrangler dev on :8787
 npm run preview:worker   # build, then serve dist/ through the real Worker with wrangler dev
 ```
@@ -138,6 +139,8 @@ For local development, put the same names in `.dev.vars`. Turnstile's test secre
 ### Mock mode
 
 With `BBOT_MOCK=true` (in `.dev.vars`, or the browser tests' `e2e/worker.env`), `/api/chat` streams a fixed placeholder reply instead of calling Anthropic, and needs no API key (`worker/bbot/mock.ts`). Everything else still runs: Turnstile, sessions, rate limits, request caps and the ledger, which records mock replies at no cost with the outcome `mock`, so they never pass for real answers. Only the exact value `true` turns it on, and only for requests to a loopback host (`localhost`, `127.0.0.1`, `[::1]`), which only `wrangler dev` serves. On the deployed Worker the flag is ignored and logged, even if it is set as a secret or dashboard variable, and a unit test also fails if `wrangler.jsonc` ever sets it.
+
+Start `wrangler dev` through the npm scripts (`dev:worker`, `preview:worker`) or with `--infer-origin-from-routes=false`. Otherwise `wrangler dev` presents every request as coming to the custom-domain route, `dev.benschulzke.com`, so mock mode stays off.
 
 ## Secrets
 
