@@ -74,6 +74,14 @@ for (const path of prerenderPaths) {
     if (!attr(html, pattern)) problems.push(`${file}: missing ${label}`)
   }
 
+  // Favicon: SVG for current browsers, ICO for the rest.
+  if (!/<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml">/.test(html)) {
+    problems.push(`${file}: missing SVG favicon link`)
+  }
+  if (!/<link rel="icon" href="\/favicon\.ico" sizes="32x32">/.test(html)) {
+    problems.push(`${file}: missing ICO favicon link`)
+  }
+
   const canonical = attr(html, /<link rel="canonical" href="([^"]+)"/)
   const noindex = html.includes('<meta name="robots" content="noindex"')
   if (noindexPaths.includes(path)) {
@@ -109,7 +117,18 @@ for (const full of textFiles.filter((f) => f.endsWith('.svg'))) {
   const svg = readFileSync(full, 'utf8')
   if (!/<title[\s>]/.test(svg)) problems.push(`${file}: SVG has no <title>`)
   if (/<script[\s>]/i.test(svg)) problems.push(`${file}: SVG contains a <script>`)
-  if (/<style[\s>]/i.test(svg)) problems.push(`${file}: SVG contains a <style> (use attributes)`)
+  // One exception: the favicon's dark-mode colour needs a media query, which only
+  // a <style> can hold. Used as an image (as a favicon is), it isn't blocked by
+  // the CSP; e2e/favicon.spec.ts checks the colour in both themes. Only that one
+  // rule is allowed, and only in favicon.svg.
+  const style = /<style[\s>][\s\S]*?<\/style>/gi
+  const styles = svg.match(style) ?? []
+  const faviconRule =
+    /^<style>@media \(prefers-color-scheme: dark\) \{ path \{ fill: #[0-9a-f]{6}; \} \}<\/style>$/i
+  const allowed = file === 'favicon.svg' && styles.length === 1 && faviconRule.test(styles[0]!)
+  if (/<style[\s>]/i.test(svg) && !allowed) {
+    problems.push(`${file}: SVG contains a <style> (use attributes)`)
+  }
 }
 
 // 5. Privacy: nothing from The Clearing's private files may appear in the site.
@@ -124,7 +143,14 @@ for (const full of textFiles) {
 }
 
 // 6. Deployment files.
-for (const file of ['robots.txt', '_headers', '.assetsignore', '404.html']) {
+for (const file of [
+  'robots.txt',
+  '_headers',
+  '.assetsignore',
+  '404.html',
+  'favicon.svg',
+  'favicon.ico',
+]) {
   if (!existsSync(join(dist, file))) problems.push(`missing ${file}`)
 }
 
