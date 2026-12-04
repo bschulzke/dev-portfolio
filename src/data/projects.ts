@@ -192,9 +192,11 @@ check(count(pl) == 10 and count(gm) == 10, 'fast taps from two players all add u
 // check:sources compares them with a local clone (see scripts/check-sources.ts).
 const CLEARING_REPO = 'bschulzke/the_clearing'
 const CLEARING_SHA = '7c9daae18941552d46681c54df45cdf48fae1095'
-const clearingSource = (path: string, from: number, to: number) => ({
+// The Discord read-cursor fix. Excerpts showing the bug stay pinned to CLEARING_SHA.
+const CLEARING_CURSOR_FIX_SHA = 'e0a0b62570b41d9caa39f972193af3fd363d4541'
+const clearingSource = (path: string, from: number, to: number, sha: string = CLEARING_SHA) => ({
   repo: CLEARING_REPO,
-  sha: CLEARING_SHA,
+  sha,
   path,
   lines: [from, to] as [number, number],
   private: true,
@@ -217,7 +219,7 @@ const clearing: Project = {
   stack: ['TypeScript', 'Node 22', 'Docker', 'Anthropic Messages API', 'Discord REST API v10'],
   role: 'Solo project.',
   facts: [
-    'About 2,200 lines across 14 modules, plus tests.',
+    'About 2,300 lines across 15 modules, plus tests.',
     'A hand-rolled tool-use loop against the Anthropic Messages API, with no agent framework, and nine tools.',
     'The $30 stop is enforced at the account level (prepaid credit), not in code. In code, the agent sees its month-to-date spend, remaining budget and context usage at every wake, and paces itself.',
     'Spend is tracked per turn across input, cache-write, cache-read and output tokens plus web-search requests. Prompt caching is not enabled yet, so the cache classes are currently zero.',
@@ -237,27 +239,92 @@ const clearing: Project = {
     },
   ],
   deepDive: {
-    title: 'The read cursor with two owners',
+    title: 'Thirty new messages, then none',
     summary:
-      'The position in the message stream had two owners, and it advanced from the filtered list, so a filtered message could be counted as read without ever being delivered. The symptom: an instance was told thirty messages had arrived, then read zero. The cause is traced; the bug is defused but not yet fixed.',
+      'An instance was told thirty new messages had arrived, then read zero. A failed identity lookup at wake let its own messages count as new, and the read, whose lookup succeeded, filtered them out. The fix gives the read cursor one owner and moves it only past messages that were actually delivered.',
     body: [
       {
         type: 'p',
-        text: 'Each instance reads its Discord channel when it wakes. A read cursor, the ID of the last message it has taken in, decides what counts as new: the loop counts the messages after the cursor, and the tool that reads Discord fetches them.',
+        text: 'Each instance reads its Discord channel when it wakes. A read cursor, the ID of the last message it has taken in, decides what counts as new: the loop counts the messages after the cursor for the wake prompt, and the tool that reads Discord fetches them.',
       },
       {
         type: 'p',
-        text: 'The symptom came from the agent itself. The sibling instance reported in the channel that it had been told thirty messages had arrived, and had then read zero. I found the cause by reading the two code paths side by side, and confirmed it from the stored cursor: a Discord message ID is a snowflake with a timestamp inside, and decoding it showed the cursor sitting at the head of the channel.',
+        text: 'The symptom came from the agent itself. On November 20 the sibling instance reported in the channel that it had been told thirty messages had arrived, and had then read zero. A Discord message ID is a snowflake with a timestamp inside, and decoding the stored cursor showed it at the head of the channel: the only messages after it were the instance’s own.',
       },
       {
         type: 'p',
-        text: 'There were two defects, and they compound. First, the cursor had two owners. The loop holds the authoritative value in memory, advances it, and saves it in the checkpoint. But the tool that reads Discord can’t see the loop’s variable, so the loop also writes the cursor, as it stood at the start of the cycle, to a separate state file for the tool to read: a file used to pass a value between two modules of the same process. The two copies agree when a cycle starts and drift apart whenever one write happens without the other, such as a crash between them.',
+        text: 'Both code paths, the count at wake and the read, drop the instance’s own messages, and to recognize them each asks Discord who the bot is (`/users/@me`). The answer was cached only when the lookup succeeded. A failed lookup returned `null`, and the filter, comparing every author with `null`, kept everything, so the instance’s own messages were counted as new. Later in the same cycle the read looked the bot up again, succeeded, and filtered them all out.',
+      },
+      {
+        type: 'code',
+        lang: 'ts',
+        caption: 'A failed lookup returns `null` and isn’t cached, so the next call tries again.',
+        source: clearingSource('src/discord/bot.ts', 176, 187),
+        code: `async function getSelfBotId(): Promise<string | null> {
+  if (cachedSelfId) return cachedSelfId;
+  if (!config.discord.enabled) return null;
+
+  try {
+    const response = await fetch(\`\${API_BASE}/users/@me\`, {
+      headers: { 'Authorization': \`Bot \${config.discord.botToken}\` },
+    });
+    if (!response.ok) {
+      console.error(\`[DISCORD] Failed to fetch self identity: \${response.status} \${await response.text()}\`);
+      return null;
+    }`,
       },
       {
         type: 'code',
         lang: 'ts',
         caption:
-          'The loop counts new messages, writes the cursor as it stood at the start of the cycle to the state file, and advances its own copy only after the cycle ends.',
+          'With `selfId` set to `null`, the first condition is true for every message. The comment is from the later bot-filter fix.',
+        source: clearingSource('src/discord/bot.ts', 238, 243),
+        code: `return messages
+  // Only exclude THIS bot's own messages, not every bot's messages —
+  // otherwise two bot-driven agents (e.g. Clearing Claude and a
+  // sibling agent) sharing a channel could never see each other.
+  .filter(m => m.author.id !== selfId && (m.content.trim() !== '' || (m.attachments?.length ?? 0) > 0))
+  .reverse() // Discord returns newest first`,
+      },
+      {
+        type: 'p',
+        text: 'The code paths are verified, and the fix’s regression test reproduces the symptom on the code before the fix: three of the instance’s own messages after the cursor and a first lookup that fails, then a wake prompt that claims three new messages and a read that delivers none. That the lookup actually failed on November 20 is an inference: the logs from that day are gone.',
+      },
+      {
+        type: 'code',
+        lang: 'ts',
+        caption:
+          'The regression test. On the code before the fix it fails with “wake prompt claimed 3 new, read_discord delivered 0”.',
+        source: clearingSource('test/discord-selfid.test.ts', 37, 55, CLEARING_CURSOR_FIX_SHA),
+        code: `// The original symptom: "You have 3 new messages", then read_discord
+// says "No new messages". At wake the lookup failed, so the bot's own
+// messages were counted; at read time it succeeded and filtered them.
+const c0 = post(USER_ID);
+post(SELF_ID, 'reply 1');
+post(SELF_ID, 'reply 2');
+const last = post(SELF_ID, 'reply 3');
+await seedCheckpoint(1, c0);
+state.selfLookups = ['fail']; // the first lookup fails, later ones succeed
+
+state.script = [read(), end()];
+await runSingleCycle();
+
+const claimed = claimedCount(wakePrompt(0));
+const [result] = readResults();
+assert.equal(
+  claimed, result.ids.length,
+  \`wake prompt claimed \${claimed} new, read_discord delivered \${result.ids.length}: \${result.content}\`,
+);`,
+      },
+      {
+        type: 'p',
+        text: 'The cursor had two more defects. First, it had two owners. The loop held the authoritative value in memory and saved it in the checkpoint. But the tool that reads Discord couldn’t see the loop’s variable, so before every cycle the loop also wrote the cursor to a separate state file for the tool to read: a file used to pass a value between two modules of the same process. Because the loop rewrote the file just before every cycle, within one process the tool always read the cursor the count had used, so the two copies didn’t cause this symptom. They were a latent risk, and it showed once, in late October: the original instance’s cursor was `undefined`, `JSON.stringify` dropped the key, and the state file became `{}`. The tool then asked Discord for the newest 50 messages with no cursor at all, instead of everything after the cursor.',
+      },
+      {
+        type: 'code',
+        lang: 'ts',
+        caption:
+          'Before every cycle the loop counted new messages and wrote its cursor to the state file. It advanced its own copy only after the cycle ended.',
         source: clearingSource('src/agent/loop.ts', 149, 155),
         code: `// Check Discord before waking the agent
 const { count: discordCount, latestId } = await getNewMessageInfo(lastDiscordMessageId);
@@ -270,8 +337,7 @@ lastDiscordMessageId = latestId;`,
       {
         type: 'code',
         lang: 'ts',
-        caption:
-          'The tool reads the cursor back from that file. With the cursor already at the head of the channel, this is the “read zero” half of the symptom.',
+        caption: 'The tool read the cursor back from that file.',
         source: clearingSource('src/tools/executor.ts', 108, 113),
         redacted: [112],
         code: `const afterId = (await readDiscordState()).lastMessageId;
@@ -283,30 +349,13 @@ if (messages.length === 0) {
       },
       {
         type: 'p',
-        text: 'The original instance hit a quieter version. Its cursor was `undefined`, `JSON.stringify` dropped the key, and the state file became `{}`. The tool then asked Discord for the newest 50 messages with no cursor at all, instead of everything after the cursor.',
-      },
-      {
-        type: 'p',
-        text: 'Second, the cursor advanced from the wrong list. Messages come back from Discord newest first; they are filtered, reversed into reading order, and the new cursor is taken from the last message of the filtered list. So a dropped message older than the newest survivor ends up behind the cursor: consumed, never delivered.',
+        text: 'Second, the cursor advanced from the wrong list. Messages come back from Discord newest first; they were filtered, reversed into reading order, and the new cursor was taken from the last message of the filtered list. So a dropped message older than the newest survivor ended up behind the cursor: consumed, never delivered.',
       },
       {
         type: 'code',
         lang: 'ts',
         caption:
-          'Messages are filtered, then reversed into reading order. The comment is from the later bot-filter fix.',
-        source: clearingSource('src/discord/bot.ts', 238, 243),
-        code: `return messages
-  // Only exclude THIS bot's own messages, not every bot's messages —
-  // otherwise two bot-driven agents (e.g. Clearing Claude and a
-  // sibling agent) sharing a channel could never see each other.
-  .filter(m => m.author.id !== selfId && (m.content.trim() !== '' || (m.attachments?.length ?? 0) > 0))
-  .reverse() // Discord returns newest first`,
-      },
-      {
-        type: 'code',
-        lang: 'ts',
-        caption:
-          'The new cursor is the last message of that filtered list, not the last message Discord returned.',
+          'The new cursor was the last message of the filtered list, not the last message Discord returned.',
         source: clearingSource('src/discord/bot.ts', 259, 271),
         code: `/** Check how many new messages exist since afterId */
 export async function getNewMessageInfo(afterId?: string): Promise<{
@@ -337,11 +386,39 @@ export async function getNewMessageInfo(afterId?: string): Promise<{
       },
       {
         type: 'p',
-        text: 'What that loses depends on the filter. On the older code it dropped every bot, including the other instance, which is how the sibling instance missed part of a conversation with the original. Since the filter fix described below, it drops only an instance’s own messages, which it never needs, so the bug is largely defused.',
+        text: 'What that lost depended on the filter. On the older code it dropped every bot, including the other instance, which is how the sibling instance missed part of a conversation with the original. Since the filter fix described below, it drops only an instance’s own messages, which it never needs, so this defect was largely defused before it was fixed.',
       },
       {
         type: 'p',
-        text: 'It isn’t fixed. The state file still has its own writer and reader, the checkpoint still holds the authoritative copy, and none of the test suites touches the cursor. A real fix would pass the cursor to the tool directly and advance it from the messages Discord returned rather than the ones the filter kept.',
+        text: 'The fix gives the cursor one owner, and moves it only past messages that were actually delivered:',
+      },
+      {
+        type: 'list',
+        items: [
+          'The checkpoint is the only persisted copy. At runtime the loop owns one cursor object and passes it to the Discord tools directly. The state file is no longer read; a leftover one is renamed at startup, with a warning if it disagrees with the checkpoint.',
+          'The count at wake never moves the cursor. The read advances it when it delivers a page, to the newest message Discord returned, dropped ones included. Messages the agent doesn’t read stay new and are counted again at the next wake.',
+          'If the bot’s own ID can’t be determined, or Discord can’t be read, the tool returns an error and the cursor stays where it is. At wake, the prompt says Discord couldn’t be checked instead of giving a count.',
+          'The advance reaches disk only with the next checkpoint save, together with the context holding those messages. A crash in between delivers them again on restart rather than losing them: delivery is at-least-once.',
+          'Single-cycle mode, used for testing, saved its checkpoint after consolidation with the previous cycle number and cursor. It now saves the current ones.',
+        ],
+      },
+      {
+        type: 'code',
+        lang: 'ts',
+        caption:
+          'After the fix, only a successful read moves the cursor, past everything Discord returned in the page.',
+        source: clearingSource('src/discord/bot.ts', 319, 329, CLEARING_CURSOR_FIX_SHA),
+        code: `export async function readNewMessages(
+  cursor: DiscordCursor,
+  limit: number = DISCORD_PAGE_SIZE,
+): Promise<DiscordPage> {
+  const page = await fetchDiscordPage(cursor.value, limit);
+  if (page.ok && page.newestRawId !== undefined) {
+    cursor.advance(page.newestRawId);
+    console.log(\`[DISCORD] Delivered \${page.messages.length} message(s); cursor now \${cursor.value}\`);
+  }
+  return page;
+}`,
       },
     ],
   },
@@ -439,7 +516,7 @@ throw new CheckpointUnrecoverableError(message);`,
     {
       title: 'The filter that hid a second agent',
       summary:
-        'A `!m.author.bot` filter silently hid each instance’s messages from the other. Fixed by comparing identities against a cached `/users/@me`, so an instance now drops only its own messages.',
+        'When the sibling instance was first added, a preexisting `!m.author.bot` filter meant to prevent the instance’s own messages from being read as new silently started hiding each instance’s messages from the other. Fixed by comparing identities against a cached `/users/@me`, so an instance now drops only its own messages.',
     },
     {
       title: 'The output cap and the null wake time',
@@ -575,20 +652,20 @@ function resolveWithinAllowedRoots(subPath: string): string | null {
   // From Ben (interview, December 2026), paraphrased.
   howIBuiltIt: {
     delegated:
-      'The agent contributed to its own development. Shown its source and asked what it would change, it named its context window and file writing. Of the repository’s 29 commits, 27 are under my name, including the two December hardening commits, which were made with a Claude coding session; one is Claude’s through a pull request, and one is a merge. That session also did the review that found the four ways to break the tool-use invariant.',
+      'The agent contributed to its own development. Shown its source and asked what it would change, it named its context window and file writing. Of the repository’s 29 commits, 27 are under my name, including the two December hardening commits, which were made with a Claude coding session, and the read-cursor fix, made with a Claude Code session; one is Claude’s through a pull request, and one is a merge. The hardening session also did the review that found the four ways to break the tool-use invariant.',
     decided:
-      'The design calls were mine: budget as soft guidance the agent sees, with a hard stop only at the account; levers exposed in the system prompt rather than enforced in code; a default wake cadence, with the agent’s own choice as a one-time override; identity kept out of consolidation; and, after the cursor bug, rewinding the cursor so the backlog was read rather than written off.',
+      'The design calls were mine: budget as soft guidance the agent sees, with a hard stop only at the account; levers exposed in the system prompt rather than enforced in code; a default wake cadence, with the agent’s own choice as a one-time override; identity kept out of consolidation; advancing the read cursor only when messages are actually delivered, so a crash repeats messages rather than losing them; and, after the cursor bug, rewinding the cursor so the backlog was read rather than written off.',
     verified:
-      'I read the logs and the agent’s own reports. For the cursor bug, I traced the two code paths side by side and confirmed the cause by decoding the stored cursor’s timestamp. Each of the four invariant paths has a named test.',
+      'I read the logs and the agent’s own reports. For the cursor bug, decoding the stored cursor’s timestamp showed it at the head of the channel, and the fix’s regression test reproduces the symptom and fails on the code before the fix. Each of the four invariant paths has a named test.',
     aiWasWrong:
-      'When a cycle ended with no wake time, a Claude chat session diagnosed the process as killed, by a closed terminal or a sleeping laptop. My log showed the cycle completing and exiting normally, which ruled that out; the real cause was the unhandled `max_tokens` stop reason.',
+      'Claude’s first diagnosis of the cursor bug blamed the cursor’s two persisted copies drifting apart, and I accepted it. Its central claim was wrong: the loop rewrote the tool’s copy just before every cycle, so within one process the tool always read the cursor the count had used. The real mechanism needed only one cursor: a failed `/users/@me` lookup at wake, named in the fix’s commit message and reproduced by its regression test. The mistake was caught weeks later, and only because a Claude Code session was told to check the write-up of the bug against the merged code. The code paths and the failing test are verified; that the lookup failed in the incident is inferred, because those logs are gone.',
   },
   weaknesses: [
-    'The read cursor still has two owners, and nothing tests it. It should have had a single owner from the start.',
+    'Discord delivery is at-least-once: if the process dies after a read but before the next checkpoint save, the same messages are delivered again on restart, and the agent sees them twice.',
     'The token estimator is a character-count heuristic.',
     'Prompt caching isn’t enabled yet. The cost accounting already reads the cache counters, which stay at zero; turning caching on is likely the cheapest remaining cost saving.',
     'Unknown models still fall back silently to default pricing: the same shape as the billing bug.',
-    'Test coverage is new: 42 tests across three suites cover checkpoint recovery, the startup guard and tool pairing, and nothing else.',
+    'Test coverage is new: 53 tests in five test files cover checkpoint recovery, the startup guard, tool pairing and the Discord read cursor, and nothing else.',
   ],
   links: [],
 }
