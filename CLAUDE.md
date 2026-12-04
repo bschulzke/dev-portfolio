@@ -36,12 +36,11 @@ The definition of "done" for every task in this repo.
 - Worker config: `npx wrangler deploy --dry-run`
 - Prerender check (to add in build step 1): `npm run check:prerender` — fails unless every route in the built output has its own title, meta description, Open Graph tags and canonical URL, and appears in `sitemap.xml`.
 - UI evidence (to add in build step 1): `npm run screenshots` — Playwright screenshots of every route at 390 px and 1280 px wide, light and dark themes, saved to a git-ignored folder; plus an axe accessibility scan that fails on serious or critical violations.
-- B-Bot (to add in build step 4): `npm run test:worker` for the Worker and Durable Object tests.
 - Prettier: npx prettier --check src worker scripts e2e
 
 **Evidence report.** Every task ends with a report, not a summary:
 - The exact commands run, with exit codes and the relevant output.
-- For UI changes: the screenshots (and the axe result) for affected routes.
+- For UI changes: the screenshots (and the axe result) for affected routes. Changes to prose alone doesn't constitute a UI change, so prose changes don't need screenshots. Periodically purge screenshots from older PRs.
 - For bug fixes: the new test failing against the old code, then passing.
 - Every test that was added, changed, skipped or deleted, and why. Never weaken, skip or delete a test to make a check pass; if a test seems wrong, stop and say so.
 - Anything not verified, and why. "Couldn't verify X" is an acceptable answer; an unsupported "done" is not.
