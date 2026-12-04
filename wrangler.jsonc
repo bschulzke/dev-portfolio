@@ -13,10 +13,13 @@
     // Only /api/* reaches the Worker script; everything else is a static asset.
     "run_worker_first": ["/api/*"],
   },
-  // Until the custom domain is live (build step 5), the site is served on
-  // workers.dev and preview URLs, both behind Cloudflare Access.
-  "workers_dev": true,
-  "preview_urls": true,
+  // The site is served only on its custom domain; Cloudflare creates the DNS
+  // record and certificate on deploy.
+  "routes": [{ "pattern": "dev.benschulzke.com", "custom_domain": true }],
+  "workers_dev": false,
+  // Version (preview) URLs aren't generated for a Worker with a Durable
+  // Object, so they stay off.
+  "preview_urls": false,
   // Workers Logs stay off: B-Bot's question log lives in the ledger below,
   // without IP addresses or other identifiers.
   "observability": {

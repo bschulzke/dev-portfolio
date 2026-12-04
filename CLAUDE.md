@@ -56,8 +56,8 @@ The definition of "done" for every task in this repo.
 ## Stack & hosting
 - Vue 3 + TypeScript + Vite (scaffolded with create-vue: Router, Vitest, ESLint, Prettier; no Pinia — shared state such as the B-Bot conversation uses a composable), prerendered (vite-ssg or equivalent; check compatibility with the installed Vite and Vue Router versions first, with a small post-build prerender script as the fallback).
 - One Cloudflare Worker: static assets for the site plus a Worker script for `/api/*` (B-Bot). Configured in `wrangler.jsonc`; Wrangler pinned as a devDependency; `_headers` for security headers, HSTS (`max-age=31536000`, no preload) and immutable caching of hashed assets; `404.html` for unknown routes.
-- Custom domain `dev.benschulzke.com` (benschulzke.com DNS is on Cloudflare). `workers_dev: false` once the domain is live.
-- Branches: until the site is live, work directly on `main`. After launch, possibly switch to working on `development` and releasing by merging to `main`. Preview builds protected with Cloudflare Access.
+- Custom domain `dev.benschulzke.com` (benschulzke.com DNS is on Cloudflare), with `workers_dev: false`.
+- Branches: until the site is live, work directly on `main`. After launch, possibly switch to working on `development` and releasing by merging to `main`. No preview URLs: Cloudflare doesn't generate them for a Worker with a Durable Object.
 - CI (GitHub Actions) on pull requests and pushes to `main`: lint, type-check, unit tests, build, prerender check. Add the axe scan once the screenshot script exists.
 
 ## Design
@@ -107,7 +107,7 @@ Headline naming the system property (not the category) → 2–3 sentence summar
 3. Design pass: agree a direction (homepage first, then a case-study page), then apply the design system site-wide. Done ("Technical journal").
 4. B-Bot backend with every protection in place and its acceptance checks passing (including the circuit breaker), then the UI.
 5. Connect 4 modernization (separate repo), then embed.
-6. B-Bot mock mode (still to build; required before the public launch), then custom domain, `workers_dev: false`, Search Console.
+6. B-Bot mock mode (done), then custom domain, `workers_dev: false`, Search Console.
 
 ## Open items (TODO(Ben))
 - Current job/title and professional experience (Resume, About); GitHub and LinkedIn URLs.
