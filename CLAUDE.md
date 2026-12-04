@@ -35,6 +35,7 @@ The definition of "done" for every task in this repo.
 - Prerender check (to add in build step 1): `npm run check:prerender` — fails unless every route in the built output has its own title, meta description, Open Graph tags and canonical URL, and appears in `sitemap.xml`.
 - UI evidence (to add in build step 1): `npm run screenshots` — Playwright screenshots of every route at 390 px and 1280 px wide, light and dark themes, saved to a git-ignored folder; plus an axe accessibility scan that fails on serious or critical violations.
 - B-Bot (to add in build step 4): `npm run test:worker` for the Worker and Durable Object tests.
+- Prettier: npx prettier --check src worker scripts e2e
 
 **Evidence report.** Every task ends with a report, not a summary:
 - The exact commands run, with exit codes and the relevant output.
