@@ -51,13 +51,13 @@ The definition of "done" for every task in this repo.
 - Low risk — copy, styling, layout: the evidence report (screenshots, axe, checks) is the review.
 - After a task, run a fresh-context review of the diff against the acceptance criteria (a new session or `/code-review`) before calling it finished.
 
-**Pull requests.** `.github/pull_request_template.md` has sections: Behavior (what changed for a user), Evidence (commands and output, screenshots), Tests changed, Risks, Not verified, Rollback. While work happens directly on `main` (before launch), put a short evidence summary in the commit message body instead.
+**Pull requests.** `.github/pull_request_template.md` has sections: Behavior (what changed for a user), Evidence (commands and output, screenshots), Tests changed, Risks, Not verified, Rollback. Fill in every section; write "None" rather than leaving one out. Commit message bodies still carry a short evidence summary.
 
 ## Stack & hosting
 - Vue 3 + TypeScript + Vite (scaffolded with create-vue: Router, Vitest, ESLint, Prettier; no Pinia — shared state such as the B-Bot conversation uses a composable), prerendered (vite-ssg or equivalent; check compatibility with the installed Vite and Vue Router versions first, with a small post-build prerender script as the fallback).
 - One Cloudflare Worker: static assets for the site plus a Worker script for `/api/*` (B-Bot). Configured in `wrangler.jsonc`; Wrangler pinned as a devDependency; `_headers` for security headers, HSTS (`max-age=31536000`, no preload) and immutable caching of hashed assets; `404.html` for unknown routes.
 - Custom domain `dev.benschulzke.com` (benschulzke.com DNS is on Cloudflare), with `workers_dev: false`.
-- Branches: until the site is live, work directly on `main`. After launch, possibly switch to working on `development` and releasing by merging to `main`. No preview URLs: Cloudflare doesn't generate them for a Worker with a Durable Object.
+- Branches: never commit to `main` directly. Each change gets its own short-lived feature branch named for it (e.g. `fix/wrangler-dev-origin`, `feat/connect-4-embed`), branched from `main` and merged back by a pull request. GitHub requires CI to pass before anything reaches `main`, and every merge to `main` deploys to production (Workers Builds). No preview URLs: Cloudflare doesn't generate them for a Worker with a Durable Object.
 - Local Worker: start `wrangler dev` through the npm scripts (`dev:worker`, `preview:worker`) or with `--infer-origin-from-routes=false`; otherwise it presents every request as coming to `dev.benschulzke.com`, and B-Bot's mock mode (loopback hosts only) stays off.
 - CI (GitHub Actions) on pull requests and pushes to `main`: lint, type-check, unit tests, build, prerender check. Add the axe scan once the screenshot script exists.
 
