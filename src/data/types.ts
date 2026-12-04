@@ -108,8 +108,8 @@ export type Block =
   | {
       /**
        * A short screen recording under public/videos/: muted, with controls,
-       * never autoplaying. The caption says what it shows, so the page reads
-       * fully without playing it.
+       * looping while on screen (see LoopingVideo.vue). The caption says what
+       * it shows, so the page reads fully without playing it.
        */
       type: 'video'
       src: string
