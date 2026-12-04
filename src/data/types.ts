@@ -11,7 +11,7 @@ export interface PageMeta {
   description: string
 }
 
-export type PageKey = 'home' | 'projects' | 'about' | 'resume' | 'bbot' | 'contact' | 'notFound'
+export type PageKey = 'home' | 'projects' | 'about' | 'resume' | 'contact' | 'notFound'
 
 export interface NavItem {
   label: string
@@ -142,7 +142,7 @@ export interface HowIBuiltIt {
   decided: string
   verified: string
   /** One place where an AI suggestion was wrong, and how it was caught. */
-  aiWasWrong: string
+  aiWasWrong: Pending<string>
 }
 
 export interface Media {
@@ -181,6 +181,8 @@ export interface Project {
   summary: string
   /** Optional single sentence on why the project exists. */
   motivation?: string
+  /** Optional short list under the summary, for a page that must explain itself up top. */
+  howItWorks?: string[]
   status?: ProjectStatus
   stack: string[]
   role: Pending<string>
@@ -198,19 +200,13 @@ export interface Project {
   links: Pending<Link>[]
 }
 
-export interface Protection {
-  title: string
-  detail: string
-}
-
 export interface BBot {
-  /** 'planned' until the backend and every protection ship (build step 3). */
+  /** 'live' shows the chat launcher and the B-Bot project page; 'planned' hides both. */
   status: 'planned' | 'live'
   /** Always-visible label next to the chat. */
   label: string
-  intro: string
+  /** How B-Bot answers; shown at the top of its project page. */
   grounding: string[]
-  protections: Protection[]
   privacy: string
   /** Per-conversation caps, shared by the chat UI and the Worker. */
   limits: {

@@ -1,7 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 
 import AboutView from '@/views/AboutView.vue'
-import BBotView from '@/views/BBotView.vue'
 import CaseStudyView from '@/views/CaseStudyView.vue'
 import ContactView from '@/views/ContactView.vue'
 import HomeView from '@/views/HomeView.vue'
@@ -19,7 +18,6 @@ export const routes: RouteRecordRaw[] = [
   { path: '/projects/:slug', name: 'project', component: CaseStudyView, props: true },
   { path: '/about', name: 'about', component: AboutView },
   { path: '/resume', name: 'resume', component: ResumeView },
-  { path: '/b-bot', name: 'bbot', component: BBotView },
   { path: '/contact', name: 'contact', component: ContactView },
   { path: notFoundPath, name: 'not-found-page', component: NotFoundView },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },

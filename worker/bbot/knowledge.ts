@@ -81,6 +81,7 @@ export function knowledgeLines(): Lines {
     out.push(line(`Page: ${pageUrl(`/projects/${project.slug}`)}. Headline: `, project.headline))
     out.push(line('Summary: ', project.summary))
     if (project.motivation) out.push(line('Motivation: ', project.motivation))
+    out.push(...(project.howItWorks ?? []).map((item) => line('How it works: ', item)))
     if (project.status) {
       out.push(line('Status: ', project.status.text))
       const asOf = filled(project.status.asOf)
@@ -106,7 +107,8 @@ export function knowledgeLines(): Lines {
       out.push(line('How Ben built it, delegated: ', how.delegated))
       out.push(line('How Ben built it, decided: ', how.decided))
       out.push(line('How Ben built it, verified: ', how.verified))
-      out.push(line('How Ben built it, where the AI was wrong: ', how.aiWasWrong))
+      const aiWasWrong = filled(how.aiWasWrong)
+      if (aiWasWrong) out.push(line('How Ben built it, where the AI was wrong: ', aiWasWrong))
     }
     for (const weakness of filled(project.weaknesses) ?? []) {
       out.push(line('Weakness or what Ben would do differently: ', weakness))

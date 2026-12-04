@@ -1,7 +1,14 @@
 import { describe, it, expect } from 'vitest'
 
 import { bbot } from '../../data/bbot'
-import { canonicalUrl, htmlFileFor, noindexPaths, prerenderPaths, sitemapPaths } from '../paths'
+import {
+  canonicalUrl,
+  htmlFileFor,
+  noindexPaths,
+  prerenderPaths,
+  projectPath,
+  sitemapPaths,
+} from '../paths'
 
 describe('paths', () => {
   it('maps paths to flat HTML files', () => {
@@ -24,9 +31,11 @@ describe('paths', () => {
     expect(sitemapPaths).toContain('/')
   })
 
-  it('lists B-Bot in the sitemap only when it is live', () => {
-    const live = bbot.status === 'live'
-    expect(sitemapPaths.includes('/b-bot')).toBe(live)
-    expect(noindexPaths.includes('/b-bot')).toBe(!live)
+  it('has no separate /b-bot page: B-Bot is a project', () => {
+    expect(prerenderPaths).not.toContain('/b-bot')
+  })
+
+  it('lists the B-Bot project in the sitemap only when B-Bot is live', () => {
+    expect(sitemapPaths.includes(projectPath('b-bot'))).toBe(bbot.status === 'live')
   })
 })

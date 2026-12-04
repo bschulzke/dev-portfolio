@@ -28,6 +28,7 @@ const media = computed(() => filled(props.project.media))
 const deepDive = computed(() => filled(props.project.deepDive))
 const deepDiveBody = computed(() => filled(deepDive.value?.body) ?? [])
 const howIBuiltIt = computed(() => filled(props.project.howIBuiltIt))
+const aiWasWrong = computed(() => filled(howIBuiltIt.value?.aiWasWrong))
 const weaknesses = computed(() => filled(props.project.weaknesses) ?? [])
 const links = computed(() => filledItems(props.project.links))
 </script>
@@ -41,6 +42,13 @@ const links = computed(() => filledItems(props.project.links))
       <p v-if="project.motivation">{{ project.motivation }}</p>
       <p v-if="statusLine">{{ statusLine }}</p>
     </header>
+
+    <section v-if="project.howItWorks?.length" aria-labelledby="how-it-works-title">
+      <h2 id="how-it-works-title">How it works</h2>
+      <ul>
+        <li v-for="item in project.howItWorks" :key="item"><InlineText :text="item" /></li>
+      </ul>
+    </section>
 
     <section aria-labelledby="stack-title">
       <h2 id="stack-title">Stack and role</h2>
@@ -115,8 +123,10 @@ const links = computed(() => filledItems(props.project.links))
         <dd><InlineText :text="howIBuiltIt.decided" /></dd>
         <dt>Verified</dt>
         <dd><InlineText :text="howIBuiltIt.verified" /></dd>
-        <dt>Where the AI was wrong</dt>
-        <dd><InlineText :text="howIBuiltIt.aiWasWrong" /></dd>
+        <template v-if="aiWasWrong">
+          <dt>Where the AI was wrong</dt>
+          <dd><InlineText :text="aiWasWrong" /></dd>
+        </template>
       </dl>
     </section>
 

@@ -33,11 +33,12 @@ describe('todo helpers', () => {
 })
 
 describe('projects', () => {
-  it('are in the order CLAUDE.md specifies', () => {
+  it('are in the agreed order', () => {
     expect(allProjects.map((p) => p.slug)).toEqual([
       'loop-timer',
       'the-clearing',
       'benschulzke-com',
+      'b-bot',
       'connect-4',
     ])
   })

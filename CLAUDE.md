@@ -69,10 +69,10 @@ The definition of "done" for every task in this repo.
 2. **Projects:** index plus one case-study page per project.
 3. **About:** short bio; BYU B.S. Computer Science (2024); one line on acting as a differentiator (presenting, communication) linking to benschulzke.com.
 4. **Resume:** web version plus downloadable PDF.
-5. **B-Bot:** chat available site-wide, plus a "How B-Bot works" page (architecture and abuse protections), which doubles as a project write-up.
+5. **B-Bot:** chat available site-wide, plus its project page (`/projects/b-bot`), which is also the "How B-Bot works" page: grounding and "it can be wrong" up top, then the protections.
 6. **Writing (later, optional):** e.g. "How I work with coding agents."
 7. **Contact:** dev@benschulzke.com as a mailto link. No form.
-8. Footer: GitHub, LinkedIn, email, "Also: acting →".
+8. Footer: GitHub, LinkedIn, email, "Also: acting →", and "How B-Bot works" while B-Bot is live.
 
 ## Case-study page template
 Headline naming the system property (not the category) → 2–3 sentence summary → stack and role → architecture diagram or screenshot → one deep-dive story → supporting details (short) → How I built it → weaknesses / what I'd do differently → links (live, repo, or "private: annotated excerpts below").
@@ -106,9 +106,10 @@ Headline naming the system property (not the category) → 2–3 sentence summar
 3. Design pass: agree a direction (homepage first, then a case-study page), then apply the design system site-wide. Done ("Technical journal").
 4. B-Bot backend with every protection in place and its acceptance checks passing (including the circuit breaker), then the UI.
 5. Connect 4 modernization (separate repo), then embed.
-6. Custom domain, `workers_dev: false`, Search Console.
+6. B-Bot mock mode (still to build; required before the public launch), then custom domain, `workers_dev: false`, Search Console.
 
 ## Open items (TODO(Ben))
 - Current job/title and professional experience (Resume, About); GitHub and LinkedIn URLs.
 - Timer: screen recording.
 - Acting site: project log copy, if available.
+- B-Bot: one place where an AI suggestion was wrong (How I built it); a deep-dive story once there is one.

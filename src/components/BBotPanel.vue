@@ -5,6 +5,7 @@ import BBotReply from '@/components/BBotReply.vue'
 import BBotText from '@/components/BBotText.vue'
 import { useBBot } from '@/composables/useBBot'
 import { bbot } from '@/data/bbot'
+import { projectPath } from '@/router/paths'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -108,7 +109,7 @@ onMounted(async () => {
     </div>
     <p class="bbot-label">
       {{ bbot.label }}
-      <RouterLink to="/b-bot">How B-Bot works</RouterLink>
+      <RouterLink :to="projectPath('b-bot')">How B-Bot works</RouterLink>
     </p>
 
     <div ref="log" class="bbot-log" tabindex="0" aria-label="Conversation" @scroll="onScroll">

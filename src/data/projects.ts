@@ -1,3 +1,4 @@
+import { bbot } from './bbot.ts'
 import { todo } from './todo.ts'
 import type { Project } from './types.ts'
 
@@ -758,6 +759,110 @@ credit: string`,
   ],
 }
 
+// B-Bot lives in this repository. Its numbers come from src/data/bbot.ts and
+// worker/bbot/config.ts; worker/__tests__/bbot-project.spec.ts keeps them in step.
+const SITE_REPO = 'bschulzke/dev-portfolio'
+const SITE_SHA = 'd361970425f7415e78e2fbfe49dcb5b6a01a4ba5'
+const { maxQuestionChars, maxTurns, maxHistoryChars } = bbot.limits
+
+const bbotProject: Project = {
+  slug: 'b-bot',
+  name: 'B-Bot',
+  featured: false,
+  // Shown only while B-Bot itself is live on the site.
+  published: bbot.status === 'live',
+  headline: 'A public AI assistant whose spending stops at a daily budget',
+  summary:
+    'B-Bot is the chat assistant on this site. It answers visitors’ questions about Ben, in the third person, from the site’s own content. It can be wrong — check the pages or email Ben.',
+  howItWorks: bbot.grounding,
+  stack: [
+    'Vue 3',
+    'TypeScript',
+    'Cloudflare Workers',
+    'Durable Objects (SQLite)',
+    'Workers Rate Limiting',
+    'Cloudflare Turnstile',
+    'Anthropic Messages API',
+    'Cloudflare Email Service',
+  ],
+  role: 'Solo project.',
+  facts: [
+    'Model: Claude Haiku 5.5 at low effort, with at most 1,024 output tokens per reply and prompt caching on the knowledge document.',
+    'Budget: $5 a month, so $0.16 a day, with a second ceiling of 400 requests a day.',
+    `Per conversation: questions of up to ${maxQuestionChars} characters, at most ${maxTurns} questions, and at most ${maxHistoryChars.toLocaleString('en-US')} characters of history per request. A session lasts an hour.`,
+    `${bbot.privacy} Each week, the questions are emailed to Ben as a digest.`,
+  ],
+  deepDive: todo('Ben: a deep-dive story (a traced bug or a changed decision), once there is one'),
+  stories: [
+    {
+      title: 'The key stays server-side',
+      summary:
+        'The browser calls this site’s own `/api/chat` endpoint, never Anthropic. The API key exists only as a Cloudflare Worker secret, and only a request that has passed every check below reaches Anthropic.',
+    },
+    {
+      title: 'Turnstile before a session starts',
+      summary:
+        'A Cloudflare Turnstile check runs before a chat session starts. The Worker verifies its token, then issues a signed session token that lasts an hour; every question must carry it.',
+    },
+    {
+      title: 'Per-visitor rate limiting',
+      summary:
+        'The Workers Rate Limiting binding allows 3 new sessions a minute per visitor and 6 questions a minute per session. It is approximate and per location: a speed bump, not a cap.',
+    },
+    {
+      title: 'A daily budget breaker that fails closed',
+      summary:
+        'One Durable Object keeps the day’s ledger. Before each request it reserves the worst-case cost against the daily budget, then settles it to the real cost once the reply ends. Past the budget, `/api/chat` says B-Bot is done for today without calling Anthropic, and if the ledger can’t be reached, the request is refused.',
+    },
+    {
+      title: 'Per-request caps',
+      summary: `Questions of at most ${maxQuestionChars} characters, a low output-token limit, and at most ${maxTurns} questions per conversation. An over-long question or an oversized request is refused before the ledger is asked; the ledger counts each session’s questions.`,
+    },
+    {
+      title: 'A graceful offline mode',
+      summary:
+        'A missing or invalid API key, an Anthropic outage or rate limit, or an unreachable ledger never shows a raw error. Visitors see “B-Bot is unavailable right now. Email Ben at dev@benschulzke.com.”',
+    },
+    {
+      title: 'A spend limit as the final backstop',
+      summary:
+        'B-Bot runs in its own Anthropic Console workspace with a hard monthly spend limit of $5, and a notification arrives when the month’s spend reaches $4.',
+    },
+  ],
+  features: [
+    {
+      title: 'Streamed, accessible chat',
+      summary:
+        'Replies stream in as server-sent events. Focus moves to the question box when the panel opens and back to the launcher when it closes; a polite live region announces each finished reply once, not chunk by chunk.',
+    },
+    {
+      title: 'Replies rendered as text',
+      summary:
+        'Replies are never inserted as HTML. Bold, italics and lists are rendered safely, and only `http(s)` URLs and email addresses become links.',
+    },
+    {
+      title: 'A weekly digest',
+      summary:
+        'A cron trigger emails the past week’s questions to Ben every Monday, from the question log the ledger keeps.',
+    },
+  ],
+  howIBuiltIt: {
+    delegated:
+      'An AI coding agent (Claude, in Claude Code) wrote the backend, the chat UI and their tests: all four B-Bot commits carry its co-author line. It worked from the spec in this repository’s CLAUDE.md, which lists each protection and the automated checks it must pass before launch.',
+    decided:
+      'The constraints were mine: requests go to this site’s `/api/chat`, never straight to Anthropic; per-visitor rate limiting; a global daily budget derived from the monthly one; per-request caps; a Claude Console workspace with a hard monthly spend cap as the final backstop, with a notification when the month’s spend reaches $4; and a weekly email digest of the questions visitors ask.',
+    verified:
+      'Every refusal path has a test that uses a fake Anthropic client and checks that no request reached it: a missing, forged or expired session, rate limiting, an oversized request, the daily budget, an unreachable ledger, the turn limit and a missing API key. The ledger runs against Node’s built-in SQLite in tests, and axe checks every page with the chat launcher shown.',
+    aiWasWrong: todo('Ben: one place where an AI suggestion was wrong, and how it was caught'),
+  },
+  weaknesses: [
+    'The daily budget is the monthly cap divided by 30. Unused budget doesn’t carry over, and one heavy day turns B-Bot off for every visitor until the budget resets at midnight UTC.',
+    'The ledger is a single Durable Object. That keeps the count exact, but it is a single point of failure: if it can’t be reached, B-Bot refuses every request, by design.',
+  ],
+  links: [{ label: 'Repository', href: 'https://github.com/bschulzke/dev-portfolio' }],
+  factsAsOf: { repo: SITE_REPO, sha: SITE_SHA, checked: 'December 2026' },
+}
+
 const connect4: Project = {
   slug: 'connect-4',
   name: 'Connect 4',
@@ -784,8 +889,8 @@ const connect4: Project = {
   links: [{ label: 'Repository', href: 'https://github.com/bschulzke/connect-4-vue' }],
 }
 
-/** Every project, drafts included, in the order CLAUDE.md specifies. For data checks and scripts. */
-export const allProjects: Project[] = [timer, clearing, actingSite, connect4]
+/** Every project, drafts included, in display order. For data checks and scripts. */
+export const allProjects: Project[] = [timer, clearing, actingSite, bbotProject, connect4]
 
 /**
  * The projects visitors see. Pages, routes, the sitemap and B-Bot's knowledge

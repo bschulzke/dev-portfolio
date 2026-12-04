@@ -1,6 +1,5 @@
 // Route paths, shared by the router, the prerender config, the sitemap and
 // scripts/check-dist.ts. Plain TypeScript with .ts imports so Node can run it.
-import { bbot } from '../data/bbot.ts'
 import { projects } from '../data/projects.ts'
 
 export const projectPath = (slug: string): string => `/projects/${slug}`
@@ -14,13 +13,12 @@ export const prerenderPaths: string[] = [
   ...projects.map((p) => projectPath(p.slug)),
   '/about',
   '/resume',
-  '/b-bot',
   '/contact',
   notFoundPath,
 ]
 
-/** Paths that must not be indexed: the 404 page, and B-Bot until it ships. */
-export const noindexPaths: string[] = [notFoundPath, ...(bbot.status === 'live' ? [] : ['/b-bot'])]
+/** Paths that must not be indexed: the 404 page. */
+export const noindexPaths: string[] = [notFoundPath]
 
 export const sitemapPaths: string[] = prerenderPaths.filter((p) => !noindexPaths.includes(p))
 

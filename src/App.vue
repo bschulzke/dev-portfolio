@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import BBotLauncher from '@/components/BBotLauncher.vue'
 import ContactLinks from '@/components/ContactLinks.vue'
+import { findProject } from '@/data/projects'
 import { site } from '@/data/site'
+import { projectPath } from '@/router/paths'
+
+// Present only while B-Bot is live (its project page is published).
+const bbotPage = findProject('b-bot') ? projectPath('b-bot') : undefined
 </script>
 
 <template>
@@ -23,6 +28,7 @@ import { site } from '@/data/site'
 
   <footer class="site-footer">
     <ContactLinks include-acting />
+    <RouterLink v-if="bbotPage" :to="bbotPage">How B-Bot works</RouterLink>
   </footer>
 
   <BBotLauncher />

@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
+import { routes } from './support/site.ts'
+
 // Runs against the built site served by wrangler dev (see playwright.config.ts).
 
 /** Collects console errors and warnings (hydration mismatches, CSP violations). */
@@ -59,6 +61,33 @@ test('unknown paths get the 404 page with a 404 status', async ({ page }) => {
   const response = await page.goto('/no-such-page')
   expect(response?.status()).toBe(404)
   await expect(page.locator('h1')).toHaveText('Page not found')
+})
+
+test('the old /b-bot page is gone', async ({ page }) => {
+  const response = await page.goto('/b-bot')
+  expect(response?.status()).toBe(404)
+})
+
+test.describe('the footer links to How B-Bot works', () => {
+  test.use({ javaScriptEnabled: false })
+
+  for (const route of routes) {
+    test(`on ${route}`, async ({ page }) => {
+      await page.goto(route)
+      await expect(
+        page.getByRole('contentinfo').getByRole('link', { name: 'How B-Bot works' }),
+      ).toHaveAttribute('href', '/projects/b-bot')
+    })
+  }
+
+  test('and the link opens the B-Bot project page', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('contentinfo').getByRole('link', { name: 'How B-Bot works' }).click()
+    await expect(page).toHaveTitle('B-Bot — Ben Schulzke')
+    await expect(page.locator('h1')).toHaveText(
+      'A public AI assistant whose spending stops at a daily budget',
+    )
+  })
 })
 
 test.describe('without JavaScript', () => {

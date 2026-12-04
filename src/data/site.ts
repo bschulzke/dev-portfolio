@@ -26,7 +26,7 @@ export const site: Site = {
     projects: {
       title: 'Projects — Ben Schulzke',
       description:
-        'Case studies: a real-time shared game timer, a long-running LLM agent service on a fixed budget, and an acting portfolio site.',
+        'Case studies: a real-time shared game timer, a long-running LLM agent service on a fixed budget, an acting portfolio site, and B-Bot, this site’s AI assistant.',
     },
     about: {
       title: 'About — Ben Schulzke',
@@ -36,11 +36,6 @@ export const site: Site = {
     resume: {
       title: 'Resume — Ben Schulzke',
       description: `Resume of Ben Schulzke. ${positioning}`,
-    },
-    bbot: {
-      title: 'How B-Bot works — Ben Schulzke',
-      description:
-        'How B-Bot, the AI assistant on this site, answers only from the site’s own content and is protected against abuse and runaway cost.',
     },
     contact: {
       title: 'Contact — Ben Schulzke',
