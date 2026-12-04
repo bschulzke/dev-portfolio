@@ -1,4 +1,3 @@
-import { todo } from './todo.ts'
 import type { Site } from './types.ts'
 
 const positioning = 'Full-stack engineer building reliable web apps and LLM-powered systems.'
@@ -6,7 +5,8 @@ const positioning = 'Full-stack engineer building reliable web apps and LLM-powe
 export const site: Site = {
   name: 'Ben Schulzke',
   positioning,
-  intro: todo('Ben: two-sentence intro for the home page'),
+  intro:
+    'I’m a full-stack engineer at Beast Code, working on a browser-based platform for tracking complex real-world systems. Agents write most of my code now; I own the design, the definition of done, and the proof that it works, and the projects below show what that looks like in practice.',
   baseUrl: 'https://dev.benschulzke.com',
   email: 'dev@benschulzke.com',
   github: 'https://github.com/bschulzke',
