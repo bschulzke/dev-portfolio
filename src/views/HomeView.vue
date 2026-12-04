@@ -10,6 +10,7 @@ usePageMeta(site.pages.home)
 
 const intro = filled(site.intro)
 const featured = projects.filter((p) => p.featured)
+const hasMore = featured.length < projects.length
 </script>
 
 <template>
@@ -26,6 +27,9 @@ const featured = projects.filter((p) => p.featured)
   <section aria-labelledby="featured-title">
     <h2 id="featured-title">Projects</h2>
     <ProjectCard v-for="project in featured" :key="project.slug" :project="project" />
+    <p v-if="hasMore">
+      <RouterLink to="/projects">{{ site.allProjectsLabel }}</RouterLink>
+    </p>
   </section>
 
   <!-- B-Bot launcher goes here in build step 3. -->

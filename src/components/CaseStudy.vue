@@ -31,6 +31,11 @@ const howIBuiltIt = computed(() => filled(props.project.howIBuiltIt))
 const aiWasWrong = computed(() => filled(howIBuiltIt.value?.aiWasWrong))
 const weaknesses = computed(() => filled(props.project.weaknesses) ?? [])
 const links = computed(() => filledItems(props.project.links))
+// A live site is linked at the top too, not only under Links at the end.
+const liveSite = computed(() => {
+  const link = links.value.find((l) => l.label === 'Live site')
+  return link && { label: link.label, href: link.href, host: new URL(link.href).host }
+})
 </script>
 
 <template>
@@ -41,6 +46,9 @@ const links = computed(() => filledItems(props.project.links))
       <p class="lede">{{ project.summary }}</p>
       <p v-if="project.motivation">{{ project.motivation }}</p>
       <p v-if="statusLine">{{ statusLine }}</p>
+      <p v-if="liveSite">
+        {{ liveSite.label }}: <a :href="liveSite.href">{{ liveSite.host }}</a>
+      </p>
     </header>
 
     <section v-if="project.howItWorks?.length" aria-labelledby="how-it-works-title">

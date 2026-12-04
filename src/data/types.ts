@@ -24,6 +24,8 @@ export interface Site {
   positioning: string
   /** Two-sentence intro on the home page. */
   intro: Pending<string>
+  /** Home page link to /projects, shown when some project isn't featured there. */
+  allProjectsLabel: string
   /** Canonical origin, no trailing slash. */
   baseUrl: string
   email: Pending<string>
