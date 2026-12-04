@@ -28,6 +28,20 @@ defineProps<{ blocks: Block[] }>()
       </figcaption>
     </figure>
 
+    <figure v-else-if="block.type === 'video'">
+      <video
+        :src="block.src"
+        :poster="block.poster"
+        :width="block.width"
+        :height="block.height"
+        controls
+        muted
+        playsinline
+        preload="metadata"
+      ></video>
+      <figcaption><InlineText :text="block.caption" /></figcaption>
+    </figure>
+
     <figure v-else>
       <img
         :src="block.src"

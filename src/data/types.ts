@@ -105,6 +105,20 @@ export type Block =
       redacted?: number[]
     }
   | { type: 'figure'; src: string; alt: string; caption: string; width: number; height: number }
+  | {
+      /**
+       * A short screen recording under public/videos/: muted, with controls,
+       * never autoplaying. The caption says what it shows, so the page reads
+       * fully without playing it.
+       */
+      type: 'video'
+      src: string
+      /** A still from the clip, shown before it plays (preload="metadata" alone shows a blank box in some browsers). */
+      poster: string
+      caption: string
+      width: number
+      height: number
+    }
 
 export interface Story {
   title: string
