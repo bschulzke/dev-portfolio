@@ -593,6 +593,10 @@ textarea:focus-visible,
     bottom: 0.5rem;
   }
 
+  /*
+   * The whole screen by default; BBotLauncher.vue sets top and height inline
+   * to the visual viewport, so the chat stays above the on-screen keyboard.
+   */
   .bbot--modal {
     inset: 0;
     z-index: var(--z-modal);
@@ -605,8 +609,7 @@ textarea:focus-visible,
   .bbot--modal .bbot-panel {
     box-sizing: border-box;
     width: 100%;
-    height: 100vh;
-    height: 100dvh;
+    height: 100%;
     max-height: none;
     gap: 0;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
