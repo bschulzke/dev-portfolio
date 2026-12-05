@@ -575,10 +575,19 @@ textarea:focus-visible,
   justify-content: space-between;
 }
 
-/* While B-Bot fills a phone screen, the page behind it doesn't scroll. */
+/*
+ * While B-Bot fills a phone screen, the page behind it doesn't scroll. iOS
+ * ignores overflow: hidden for touch scrolling, so the body is also pinned in
+ * place; BBotLauncher.vue sets its top to the scroll offset.
+ */
 .bbot-scroll-lock,
 .bbot-scroll-lock body {
   overflow: hidden;
+}
+
+.bbot-scroll-lock body {
+  position: fixed;
+  inset-inline: 0;
 }
 
 /*
@@ -594,12 +603,17 @@ textarea:focus-visible,
   }
 
   /*
-   * The whole screen by default; BBotLauncher.vue sets top and height inline
-   * to the visual viewport, so the chat stays above the on-screen keyboard.
+   * The backdrop covers the whole screen, and its shadow paints past the edges,
+   * so the page never shows: not under the translucent keyboard, nor in a gap
+   * above it. The panel fills it by default; BBotLauncher.vue sets the panel's
+   * top and height to the visual viewport, so it stays above the keyboard.
    */
   .bbot--modal {
     inset: 0;
     z-index: var(--z-modal);
+    display: block;
+    background: var(--color-bg);
+    box-shadow: 0 0 0 100vh var(--color-bg);
   }
 
   .bbot--modal .bbot-launcher {
@@ -607,6 +621,9 @@ textarea:focus-visible,
   }
 
   .bbot--modal .bbot-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
     box-sizing: border-box;
     width: 100%;
     height: 100%;

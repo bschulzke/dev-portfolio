@@ -192,14 +192,21 @@ test.describe('B-Bot on a phone', () => {
   test('locks page scrolling while open and returns focus on close', async ({ page }) => {
     await load(page, longPage)
     await page.evaluate(() => window.scrollTo(0, 300))
+    // Where the page sits on screen. While the chat is open the lock pins the
+    // body in place (iOS ignores overflow: hidden), so window.scrollY reads 0
+    // then: the page not moving is what counts.
+    const mainTop = () =>
+      page.evaluate(() => document.querySelector('main')!.getBoundingClientRect().top)
+    const before = await mainTop()
     await page.getByRole('button', { name: 'Ask B-Bot' }).click()
     await expect(page.getByRole('dialog', { name: 'B-Bot' })).toBeVisible()
+    expect(await mainTop()).toBe(before)
 
     await page.mouse.move(195, 40)
     await page.mouse.wheel(0, 600)
     await page.mouse.move(195, 420)
     await page.mouse.wheel(0, 600)
-    expect(await scrollY(page)).toBe(300)
+    expect(await mainTop()).toBe(before)
 
     await page.locator('.bbot-close').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
