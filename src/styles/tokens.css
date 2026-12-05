@@ -78,6 +78,18 @@
   --measure: 33rem;
   --radius: 0;
   --header-rule-width: 2px;
+  --compact-header-name-size: 1rem;
+  --compact-header-clearance: 3.5rem;
+  --bubble-radius: 1.1rem;
+  --bubble-tail-radius: 0.3rem;
+  --label-line-height: 1.4;
+  /* Phone chat: title bar height, minimum touch target, tallest the composer grows. */
+  --bar-height: 3rem;
+  --tap-target: 2.75rem;
+  --composer-max-height: 8rem;
+  --z-header: 5;
+  --z-modal: 20;
+  --motion-quick: 150ms;
   --section-rule-width: 1px;
   --card-padding: 0;
   --card-border-width: 0;

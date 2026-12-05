@@ -7,7 +7,11 @@ import { useBBot } from '@/composables/useBBot'
 import { bbot } from '@/data/bbot'
 import { projectPath } from '@/router/paths'
 
-const props = defineProps<{ open: boolean }>()
+const props = defineProps<{
+  open: boolean
+  /** Phones: the panel fills the screen as a modal dialog. */
+  modal?: boolean
+}>()
 const emit = defineEmits<{ close: [] }>()
 
 const { getConversation } = useBBot()
@@ -20,6 +24,7 @@ const log = ref<HTMLElement>()
 const input = ref<HTMLTextAreaElement>()
 const heading = ref<HTMLElement>()
 const check = ref<HTMLElement>()
+const panel = ref<HTMLElement>()
 
 const canSend = computed(
   () => state.phase === 'ready' && question.value.trim() !== '' && !tooLong.value,
@@ -45,6 +50,40 @@ function onEnter(event: KeyboardEvent) {
   if (event.isComposing) return
   event.preventDefault()
   void send()
+}
+
+const FOCUSABLE =
+  'a[href], button, textarea, input, select, iframe, [tabindex]:not([tabindex="-1"]):not(.bbot-focus-guard)'
+
+function focusables(): HTMLElement[] {
+  if (!panel.value) return []
+  return [...panel.value.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (el) => !el.matches(':disabled') && el.getClientRects().length > 0,
+  )
+}
+
+/**
+ * Focus guards catch Tab out of the Turnstile iframe, whose key presses never
+ * reach this document, and send focus round to the other end of the dialog.
+ */
+function wrapFocus(to: 'first' | 'last') {
+  const items = focusables()
+  items[to === 'first' ? 0 : items.length - 1]?.focus()
+}
+
+/** As a modal dialog, Tab and Shift+Tab cycle through the panel's controls. */
+function keepFocusInside(event: KeyboardEvent) {
+  if (!props.modal) return
+  const items = focusables()
+  const first = items[0]
+  const last = items[items.length - 1]
+  if (!first || !last) return
+  const current = document.activeElement as HTMLElement | null
+  const atEdge = event.shiftKey ? current === first : current === last
+  if (atEdge || !current || !items.includes(current)) {
+    event.preventDefault()
+    ;(event.shiftKey ? last : first).focus()
+  }
 }
 
 async function newConversation() {
@@ -97,10 +136,15 @@ onMounted(async () => {
 <template>
   <section
     id="bbot-panel"
+    ref="panel"
     class="bbot-panel"
+    :role="modal ? 'dialog' : undefined"
+    :aria-modal="modal ? 'true' : undefined"
     aria-labelledby="bbot-title"
     @keydown.esc="emit('close')"
+    @keydown.tab="keepFocusInside"
   >
+    <span v-if="modal" class="bbot-focus-guard" tabindex="0" @focus="wrapFocus('last')"></span>
     <div class="bbot-panel__header">
       <h2 id="bbot-title" ref="heading" tabindex="-1">B-Bot</h2>
       <button type="button" class="bbot-close" @click="emit('close')">
@@ -118,9 +162,11 @@ onMounted(async () => {
       </p>
       <ol v-else class="bbot-entries">
         <li v-for="entry in state.entries" :key="entry.id" :class="`bbot-entry--${entry.role}`">
-          <span class="bbot-who">{{ entry.role === 'user' ? 'You' : 'B-Bot' }}</span>
-          <p v-if="entry.role === 'user'" class="bbot-text">{{ entry.content }}</p>
-          <template v-else>
+          <span class="bbot-who visually-hidden">{{
+            entry.role === 'user' ? 'You' : 'B-Bot'
+          }}</span>
+          <p v-if="entry.role === 'user'" class="bbot-text bbot-bubble">{{ entry.content }}</p>
+          <div v-else class="bbot-bubble">
             <BBotReply
               v-if="entry.content"
               :text="entry.content"
@@ -129,7 +175,7 @@ onMounted(async () => {
             <p v-if="entry.state === 'streaming' && !entry.content" class="bbot-muted">Thinking…</p>
             <p v-if="entry.state === 'truncated'" class="bbot-muted">(Reply cut short.)</p>
             <p v-if="entry.error" class="bbot-error"><BBotText :text="entry.error" /></p>
-          </template>
+          </div>
         </li>
       </ol>
     </div>
@@ -150,12 +196,14 @@ onMounted(async () => {
     </div>
 
     <form v-if="state.phase !== 'ended'" class="bbot-form" @submit.prevent="send">
-      <label for="bbot-question">Your question</label>
+      <label for="bbot-question" :class="{ 'visually-hidden': modal }">Your question</label>
       <textarea
         id="bbot-question"
         ref="input"
         v-model="question"
-        rows="2"
+        :rows="modal ? 1 : 2"
+        :placeholder="modal ? 'Ask about Ben…' : undefined"
+        enterkeyhint="send"
         :maxlength="maxQuestionChars"
         aria-describedby="bbot-hint"
         @keydown.enter.exact="onEnter"
@@ -163,13 +211,15 @@ onMounted(async () => {
       <div class="bbot-form__row">
         <p id="bbot-hint" class="bbot-muted">
           {{ maxQuestionChars - question.length }} characters left · {{ questionsLeft }}
-          {{ questionsLeft === 1 ? 'question' : 'questions' }} left. Enter sends, Shift+Enter adds a
-          line.
+          {{ questionsLeft === 1 ? 'question' : 'questions' }} left.
+          <!-- Phone keyboards have no Shift+Enter: there, Enter (labelled Send) just sends. -->
+          <span v-if="!modal">Enter sends, Shift+Enter adds a line.</span>
         </p>
         <button type="submit" :disabled="!canSend">Send</button>
       </div>
     </form>
 
     <p class="visually-hidden" aria-live="polite">{{ state.announcement }}</p>
+    <span v-if="modal" class="bbot-focus-guard" tabindex="0" @focus="wrapFocus('first')"></span>
   </section>
 </template>
