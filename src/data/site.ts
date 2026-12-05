@@ -6,7 +6,7 @@ export const site: Site = {
   name: 'Ben Schulzke',
   positioning,
   intro:
-    'I’m a full-stack engineer at Beast Code, working on a browser-based platform for tracking complex real-world systems. Agents write most of my code now; I own the design, the definition of done, and the proof that it works, and the projects below show what that looks like in practice.',
+    'I’m a full-stack engineer at Beast Code, working on a browser-based platform for tracking complex real-world systems. I build most of my code through AI agents now; I own the design, the definition of done, and the proof that it works, and the projects below show what that looks like in practice.',
   allProjectsLabel: 'All projects →',
   baseUrl: 'https://dev.benschulzke.com',
   email: 'dev@benschulzke.com',
