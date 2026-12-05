@@ -21,8 +21,26 @@ const root = ref<HTMLElement>()
 // Keep this query in step with the phone media query in src/styles/base.css.
 const phone = useMediaQuery('(max-width: 30rem)')
 
+// iOS (every browser there is WebKit) ignores overflow: hidden for touch
+// scrolling, so the lock pins the body at its scroll offset instead, and puts
+// the page back where it was on close: unless the chat closed because a link
+// opened another page, which the router scrolls itself.
+let lockedAt: number | undefined
+let restoreScroll = true
+
 function setPageLocked(locked: boolean) {
-  document.documentElement.classList.toggle('bbot-scroll-lock', locked)
+  const html = document.documentElement
+  if (locked && lockedAt === undefined) {
+    lockedAt = window.scrollY
+    document.body.style.top = `-${lockedAt}px`
+    html.classList.add('bbot-scroll-lock')
+  } else if (!locked && lockedAt !== undefined) {
+    html.classList.remove('bbot-scroll-lock')
+    document.body.style.top = ''
+    if (restoreScroll) window.scrollTo(0, lockedAt)
+    lockedAt = undefined
+  }
+  restoreScroll = true
   const page = root.value?.parentElement
   if (!page) return
   for (const el of page.children) {
@@ -37,10 +55,11 @@ watch(
 )
 onBeforeUnmount(() => setPageLocked(false))
 
-// The full-screen chat covers only what's visible: on iOS the keyboard shrinks
-// the visual viewport, not the layout one, so 100dvh would run under it.
+// The backdrop covers the whole screen, under the keyboard too; the panel covers
+// only what's visible: on iOS the keyboard shrinks the visual viewport, not the
+// layout one, so a full-height panel would run under it.
 const visible = useVisualViewport(computed(() => open.value && phone.value))
-const modalStyle = computed(() =>
+const panelStyle = computed(() =>
   visible.value ? { top: `${visible.value.top}px`, height: `${visible.value.height}px` } : {},
 )
 
@@ -50,7 +69,10 @@ const route = useRoute()
 watch(
   () => route.path,
   () => {
-    if (open.value && phone.value) hide()
+    if (open.value && phone.value) {
+      restoreScroll = false
+      hide()
+    }
   },
 )
 
@@ -67,9 +89,15 @@ async function close() {
     ref="root"
     class="bbot"
     :class="{ 'bbot--open': open, 'bbot--modal': open && phone }"
-    :style="modalStyle"
   >
-    <BBotPanel v-if="opened" v-show="open" :open="open" :modal="phone" @close="close" />
+    <BBotPanel
+      v-if="opened"
+      v-show="open"
+      :open="open"
+      :modal="phone"
+      :style="panelStyle"
+      @close="close"
+    />
     <button
       ref="launcher"
       type="button"

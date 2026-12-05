@@ -39,6 +39,14 @@ async function mountLauncher() {
   return wrapper
 }
 
+function stubPhone() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(max-width: 30rem)',
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
+
 describe('BBotLauncher', () => {
   it('opens a labelled panel, answers, and returns focus on Escape', async () => {
     const wrapper = await mountLauncher()
@@ -74,36 +82,67 @@ describe('BBotLauncher', () => {
   it('on a phone, fits the chat to the visible area above the keyboard', async () => {
     // A phone-width screen, and a visual viewport like iOS Safari's with the
     // keyboard open: shorter than the layout viewport and scrolled down within it.
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query === '(max-width: 30rem)',
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }))
+    stubPhone()
     const viewport = Object.assign(new EventTarget(), { height: 400, offsetTop: 300 })
     vi.stubGlobal('visualViewport', viewport)
 
     const wrapper = await mountLauncher()
     await wrapper.get('button.bbot-launcher').trigger('click')
     await flushPromises()
-    const modal = wrapper.get('.bbot--modal').element as HTMLElement
-    expect(modal.style.top).toBe('300px')
-    expect(modal.style.height).toBe('400px')
+    // The backdrop keeps covering the whole screen, under the keyboard too, so
+    // the page never shows; only the panel follows the visible area.
+    const backdrop = wrapper.get('.bbot--modal').element as HTMLElement
+    const panel = wrapper.get('#bbot-panel').element as HTMLElement
+    expect(backdrop.style.top).toBe('')
+    expect(backdrop.style.height).toBe('')
+    expect(panel.style.top).toBe('300px')
+    expect(panel.style.height).toBe('400px')
 
-    // Scrolling or resizing the visual viewport moves the chat with it.
+    // Scrolling or resizing the visual viewport moves the panel with it.
     viewport.offsetTop = 120
     viewport.dispatchEvent(new Event('scroll'))
     viewport.height = 520
     viewport.dispatchEvent(new Event('resize'))
     await flushPromises()
-    expect(modal.style.top).toBe('120px')
-    expect(modal.style.height).toBe('520px')
+    expect(panel.style.top).toBe('120px')
+    expect(panel.style.height).toBe('520px')
 
-    // Closed, the launcher goes back to its corner with no inline geometry.
+    // Closed, the panel has no inline geometry.
     await wrapper.get('#bbot-panel').trigger('keydown', { key: 'Escape' })
     await flushPromises()
-    const root = wrapper.get('.bbot').element as HTMLElement
-    expect(root.style.top).toBe('')
-    expect(root.style.height).toBe('')
+    expect(panel.style.top).toBe('')
+    expect(panel.style.height).toBe('')
+    wrapper.unmount()
+  })
+
+  it('on a phone, pins the page in place while the chat is open', async () => {
+    // iOS ignores overflow: hidden for touch scrolling, so the lock fixes the
+    // body at the current scroll offset and puts the page back on close.
+    stubPhone()
+    const scrollTo = vi.fn<(x: number, y: number) => void>()
+    vi.stubGlobal('scrollTo', scrollTo)
+    vi.stubGlobal('scrollY', 640)
+
+    const wrapper = await mountLauncher()
+    await wrapper.get('button.bbot-launcher').trigger('click')
+    await flushPromises()
+    expect(document.body.style.top).toBe('-640px')
+    expect(document.documentElement.classList.contains('bbot-scroll-lock')).toBe(true)
+
+    await wrapper.get('#bbot-panel').trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+    expect(document.body.style.top).toBe('')
+    expect(document.documentElement.classList.contains('bbot-scroll-lock')).toBe(false)
+    expect(scrollTo).toHaveBeenCalledWith(0, 640)
+
+    // Closed by following a link, the new page keeps the router's scroll.
+    scrollTo.mockClear()
+    await wrapper.get('button.bbot-launcher').trigger('click')
+    await flushPromises()
+    await wrapper.vm.$router.push('/about')
+    await flushPromises()
+    expect(document.body.style.top).toBe('')
+    expect(scrollTo).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 
