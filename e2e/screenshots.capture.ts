@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 import {
+  caseStudyRoutes,
   horizontalOverflow,
   routes,
   seriousAxeViolations,
@@ -13,7 +14,23 @@ import {
 
 // Run by `npm run screenshots` (playwright.screenshots.config.ts), not by the
 // end-to-end suite. Output: screenshots/<route>.<width>.<theme>.png, plus
-// focus-link and focus-button shots at 1280 px in each theme.
+// focus-link and focus-button shots at 1280 px in each theme, and at each
+// width and theme the compact header (header-compact.*) and an open B-Bot
+// conversation (bbot-chat.*).
+//
+// The chat shots answer /api/* in the browser with a canned reply, so they
+// never use up the Worker's session limit (3 a minute per visitor).
+
+const TURNSTILE_STUB = `window.turnstile = {
+  render(container, options) { setTimeout(() => options.callback('XXXX.DUMMY.TOKEN.XXXX'), 0); return 'w' },
+  reset() {},
+}`
+const sse = (data: unknown) => `data: ${JSON.stringify(data)}
+
+`
+const CANNED_REPLY =
+  'Ben built **Shenan-Again Loop Timer**, a live web app, and B-Bot itself. ' +
+  'Each has a case study: https://dev.benschulzke.com/projects'
 
 const outDir = 'screenshots'
 mkdirSync(outDir, { recursive: true })
@@ -40,6 +57,41 @@ for (const theme of themes) {
           }
         })
       }
+
+      test('compact header', async ({ page }) => {
+        await page.goto(caseStudyRoutes[0]!)
+        await waitForHydration(page)
+        await page.evaluate(() => window.scrollTo(0, 600))
+        await expect(page.locator('.site-header')).toHaveClass(/site-header--compact/)
+        await page.screenshot({
+          path: `${outDir}/header-compact.${width}.${theme}.png`,
+          style: '.bbot { display: none }',
+        })
+      })
+
+      test('B-Bot conversation', async ({ page }) => {
+        await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', (route) =>
+          route.fulfill({ contentType: 'text/javascript', body: TURNSTILE_STUB }),
+        )
+        await page.route('**/api/session', (route) => route.fulfill({ json: { token: 'shot' } }))
+        await page.route('**/api/chat', (route) =>
+          route.fulfill({
+            contentType: 'text/event-stream',
+            body:
+              sse({ type: 'text', text: CANNED_REPLY }) + sse({ type: 'done', truncated: false }),
+          }),
+        )
+        await page.goto('/')
+        await waitForHydration(page)
+        await page.getByRole('button', { name: 'Ask B-Bot' }).click()
+        const question = page.getByLabel('Your question')
+        await question.fill('What has Ben built?')
+        await page.getByRole('button', { name: 'Send' }).click()
+        await expect(page.locator('.bbot-entry--assistant')).toContainText('Shenan-Again')
+        await question.fill('Does he write tests?')
+        await page.screenshot({ path: `${outDir}/bbot-chat.${width}.${theme}.png` })
+        expect.soft(await seriousAxeViolations(page), 'axe serious/critical').toEqual([])
+      })
     })
   }
 

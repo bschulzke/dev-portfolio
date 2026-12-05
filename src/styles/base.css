@@ -98,7 +98,7 @@ main:focus {
   background: var(--color-bg);
 }
 
-.site-header,
+.site-header__inner,
 .site-footer {
   display: flex;
   flex-wrap: wrap;
@@ -107,10 +107,83 @@ main:focus {
   justify-content: space-between;
 }
 
-.site-header {
+/* Holds the full header's place in the flow, also while it's the compact bar. */
+.site-header-slot {
   margin-bottom: var(--space-5);
+}
+
+.site-header {
   padding-bottom: var(--space-2);
   border-bottom: var(--header-rule-width) solid var(--color-accent);
+}
+
+/*
+ * Compact header: once the full header has scrolled away, a slim bar across
+ * the top of the window, its contents aligned with the page column.
+ */
+.site-header--compact {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: var(--z-header);
+  padding: var(--space-1) 0;
+  background: var(--color-bg);
+  border-bottom-width: var(--section-rule-width);
+  box-shadow: var(--shadow-raised);
+  animation: header-slide-in var(--motion-quick) ease-out;
+}
+
+.site-header--compact .site-header__inner {
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 0 var(--space-3);
+}
+
+.site-header--compact .site-name {
+  font-size: var(--compact-header-name-size);
+  white-space: nowrap;
+}
+
+.site-header--compact .inline-list {
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  font-size: var(--step--1);
+}
+
+/* Phones: tighter spacing, so the name and every link fit on one line at 360 px. */
+@media (max-width: 30rem) {
+  .site-header--compact .site-header__inner {
+    gap: var(--space-2);
+    padding: 0 var(--space-2);
+  }
+
+  .site-header--compact .site-name {
+    font-size: var(--step--1);
+  }
+
+  .site-header--compact .inline-list {
+    gap: var(--space-2);
+  }
+}
+
+@keyframes header-slide-in {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header--compact {
+    animation: none;
+  }
+}
+
+/* In-page links and the skip link land below the compact bar, not under it. */
+html {
+  scroll-padding-top: var(--compact-header-clearance);
 }
 
 .site-footer {
@@ -413,13 +486,36 @@ textarea:focus-visible,
 }
 
 .bbot-entries > li {
+  display: flex;
+  flex-direction: column;
   margin: 0.5rem 0;
 }
 
-.bbot-who {
-  display: block;
-  font-weight: 600;
-  font-size: 0.875rem;
+/* Chat bubbles: the visitor's on the right, B-Bot's on the left. */
+.bbot-entries > .bbot-entry--user {
+  align-items: flex-end;
+}
+
+.bbot-entries > .bbot-entry--assistant {
+  align-items: flex-start;
+}
+
+.bbot-bubble {
+  max-width: 85%;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--bubble-radius);
+}
+
+.bbot-entry--user .bbot-bubble {
+  color: var(--color-button-text);
+  background: var(--color-button-bg);
+  border-bottom-right-radius: var(--bubble-tail-radius);
+}
+
+.bbot-entry--assistant .bbot-bubble {
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-bottom-left-radius: var(--bubble-tail-radius);
 }
 
 .bbot-text {
@@ -444,12 +540,6 @@ textarea:focus-visible,
 
 .bbot-panel .bbot-reply > :last-child {
   margin-bottom: 0;
-}
-
-.bbot-entry--user .bbot-text {
-  padding: 0.25rem 0.5rem;
-  background: var(--color-surface);
-  border-radius: 0.375rem;
 }
 
 .bbot-error {
@@ -485,17 +575,109 @@ textarea:focus-visible,
   justify-content: space-between;
 }
 
-/* Phones: the panel spans the screen width. */
+/* While B-Bot fills a phone screen, the page behind it doesn't scroll. */
+.bbot-scroll-lock,
+.bbot-scroll-lock body {
+  overflow: hidden;
+}
+
+/*
+ * Phones: B-Bot fills the screen like a messaging app, with a title bar, the
+ * conversation, and the composer pinned to the bottom. The launcher hides
+ * while it's open; Close (or Escape) brings it back. Keep the breakpoint in
+ * step with the query in src/components/BBotLauncher.vue.
+ */
 @media (max-width: 30rem) {
   .bbot {
     right: 0.5rem;
-    left: 0.5rem;
     bottom: 0.5rem;
   }
 
-  .bbot-panel {
-    width: 100%;
+  .bbot--modal {
+    inset: 0;
+    z-index: var(--z-modal);
+  }
+
+  .bbot--modal .bbot-launcher {
+    display: none;
+  }
+
+  .bbot--modal .bbot-panel {
     box-sizing: border-box;
-    max-height: calc(100vh - 4.5rem);
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    gap: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .bbot--modal .bbot-panel > * {
+    padding-inline: var(--space-3);
+  }
+
+  .bbot--modal .bbot-panel__header {
+    min-height: var(--bar-height);
+    background: var(--color-bg);
+  }
+
+  .bbot--modal .bbot-label {
+    padding-bottom: var(--space-2);
+    font-size: var(--label-size);
+    line-height: var(--label-line-height);
+  }
+
+  .bbot--modal .bbot-log {
+    padding-block: var(--space-1);
+    background: var(--color-bg);
+    overscroll-behavior: contain;
+  }
+
+  .bbot--modal .bbot-notice,
+  .bbot--modal > .bbot-panel > .bbot-muted {
+    padding-block: var(--space-2);
+  }
+
+  .bbot--modal .bbot-form {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-1) var(--space-2);
+    align-items: end;
+    padding-block: var(--space-2);
+    border-top: var(--section-rule-width) solid var(--color-rule);
+  }
+
+  /* The row's contents join the form's grid: the field and Send side by side, counts below. */
+  .bbot--modal .bbot-form__row {
+    display: contents;
+  }
+
+  .bbot--modal .bbot-form textarea {
+    grid-row: 1;
+    grid-column: 1;
+    min-height: var(--tap-target);
+    max-height: var(--composer-max-height);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--bubble-radius);
+    resize: none;
+    field-sizing: content;
+  }
+
+  .bbot--modal .bbot-form button[type='submit'] {
+    grid-row: 1;
+    grid-column: 2;
+    min-width: var(--tap-target);
+    min-height: var(--tap-target);
+    border-radius: var(--bubble-radius);
+  }
+
+  .bbot--modal #bbot-hint {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    font-size: var(--label-size);
   }
 }
