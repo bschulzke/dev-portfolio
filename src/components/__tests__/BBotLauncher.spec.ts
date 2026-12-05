@@ -71,6 +71,42 @@ describe('BBotLauncher', () => {
     wrapper.unmount()
   })
 
+  it('on a phone, fits the chat to the visible area above the keyboard', async () => {
+    // A phone-width screen, and a visual viewport like iOS Safari's with the
+    // keyboard open: shorter than the layout viewport and scrolled down within it.
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 30rem)',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    const viewport = Object.assign(new EventTarget(), { height: 400, offsetTop: 300 })
+    vi.stubGlobal('visualViewport', viewport)
+
+    const wrapper = await mountLauncher()
+    await wrapper.get('button.bbot-launcher').trigger('click')
+    await flushPromises()
+    const modal = wrapper.get('.bbot--modal').element as HTMLElement
+    expect(modal.style.top).toBe('300px')
+    expect(modal.style.height).toBe('400px')
+
+    // Scrolling or resizing the visual viewport moves the chat with it.
+    viewport.offsetTop = 120
+    viewport.dispatchEvent(new Event('scroll'))
+    viewport.height = 520
+    viewport.dispatchEvent(new Event('resize'))
+    await flushPromises()
+    expect(modal.style.top).toBe('120px')
+    expect(modal.style.height).toBe('520px')
+
+    // Closed, the launcher goes back to its corner with no inline geometry.
+    await wrapper.get('#bbot-panel').trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+    const root = wrapper.get('.bbot').element as HTMLElement
+    expect(root.style.top).toBe('')
+    expect(root.style.height).toBe('')
+    wrapper.unmount()
+  })
+
   it('links the email address in an error', async () => {
     vi.stubGlobal(
       'fetch',

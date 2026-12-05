@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import BBotPanel from '@/components/BBotPanel.vue'
 import { useBBot } from '@/composables/useBBot'
 import { useMediaQuery } from '@/composables/useMediaQuery'
+import { useVisualViewport } from '@/composables/useVisualViewport'
 
 // B-Bot needs JavaScript and a server, so it renders only after the app mounts
 // in a browser: prerendered pages never show a button that can't work.
@@ -36,6 +37,13 @@ watch(
 )
 onBeforeUnmount(() => setPageLocked(false))
 
+// The full-screen chat covers only what's visible: on iOS the keyboard shrinks
+// the visual viewport, not the layout one, so 100dvh would run under it.
+const visible = useVisualViewport(computed(() => open.value && phone.value))
+const modalStyle = computed(() =>
+  visible.value ? { top: `${visible.value.top}px`, height: `${visible.value.height}px` } : {},
+)
+
 // A link in a reply opens another page. On a phone the chat covers the page,
 // so it closes to show it; on desktop the corner panel stays open beside it.
 const route = useRoute()
@@ -59,6 +67,7 @@ async function close() {
     ref="root"
     class="bbot"
     :class="{ 'bbot--open': open, 'bbot--modal': open && phone }"
+    :style="modalStyle"
   >
     <BBotPanel v-if="opened" v-show="open" :open="open" :modal="phone" @close="close" />
     <button
