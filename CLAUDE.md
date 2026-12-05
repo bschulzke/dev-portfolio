@@ -12,7 +12,7 @@ This repo is public, including this file. Keep it free of secrets and private no
 
 ## Principles
 - **Credible over impressive.** No inflated claims: claims about outcomes, metrics or capabilities must be backed up by the site. Every number comes from Ben or from the code; never estimate or round up. Every project page names its weaknesses and "what I'd do differently."
-- **Ben's first-person statements about his own process are his to make** (for example, "Agents write most of my code now" on Home and About). Don't flag or rewrite them as inflated claims; "No inflated claims" and the "How I built it" rules below apply to what the site says about outcomes, metrics and capabilities, and to the "How I built it" sections themselves.
+- **Ben's first-person statements about his own process are his to make** (for example, "I build most of my code through AI agents now" on Home and About). Don't flag or rewrite them as inflated claims; "No inflated claims" and the "How I built it" rules below apply to what the site says about outcomes, metrics and capabilities, and to the "How I built it" sections themselves.
 - **Depth over breadth.** Each project page tells one engineering story in depth (a traced root cause or a deliberate tradeoff), not a feature list.
 - **Show how the work was done.** Ben uses an agentic workflow. Each project page has a short "How I built it" section: what was delegated, what Ben decided, how it was verified, and one place where an AI suggestion was wrong and how it was caught. Concrete examples only; no speed claims, no "wrote zero lines."
 - **Proof, not claims.** Work in this repo is done when there is evidence it works (see Verification), not when it looks done.
