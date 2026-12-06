@@ -65,8 +65,39 @@ describe('projects', () => {
     }
   })
 
-  it('Connect 4 stays unpublished until its case study is written (build step 5)', () => {
-    expect(allProjects.find((p) => p.slug === 'connect-4')?.published).toBe(false)
+  describe('Connect 4', () => {
+    const c4 = allProjects.find((p) => p.slug === 'connect-4')!
+
+    it('is published and featured on the home page; the acting site no longer is', () => {
+      expect(c4.published).toBe(true)
+      expect(c4.featured).toBe(true)
+      expect(allProjects.find((p) => p.slug === 'benschulzke-com')?.featured).toBe(false)
+    })
+
+    it('embeds the deployed game in its Minimalist theme, with a full-screen link', () => {
+      expect(filled(c4.media)).toEqual(
+        expect.objectContaining({
+          kind: 'embed',
+          src: 'https://bschulzke.github.io/connect-4-vue/?theme=minimal',
+          fullScreenHref: 'https://bschulzke.github.io/connect-4-vue/?theme=minimal',
+        }),
+      )
+    })
+
+    it('embeds only a page that the Content-Security-Policy lets this site frame', () => {
+      const headers = readFileSync(
+        fileURLToPath(new URL('../../../public/_headers', import.meta.url)),
+        'utf8',
+      )
+      const csp = /Content-Security-Policy: (.*)/.exec(headers)![1]!
+      const frameSrc = /(?:^|;\s*)frame-src ([^;]*)/.exec(csp)![1]!.split(/\s+/)
+      const media = filled(c4.media)!
+      expect(frameSrc.some((source) => media.src.startsWith(source))).toBe(true)
+    })
+
+    it('has every section written except “AI was wrong”, which Ben left out', () => {
+      expect(collectTodos(c4).map((t) => t.path)).toEqual(['howIBuiltIt.aiWasWrong'])
+    })
   })
 
   describe.each(unpublished.map((p) => [p.slug, p] as const))('unpublished %s', (slug, p) => {

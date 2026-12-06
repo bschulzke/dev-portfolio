@@ -27,7 +27,7 @@ export const site: Site = {
     projects: {
       title: 'Projects — Ben Schulzke',
       description:
-        'Case studies: a real-time shared game timer, a long-running LLM agent service on a fixed budget, an acting portfolio site, and B-Bot, this site’s AI assistant.',
+        'Case studies: a real-time shared game timer, a long-running LLM agent service on a fixed budget, an acting portfolio site, B-Bot, this site’s AI assistant, and a modernized Connect 4 game.',
     },
     about: {
       title: 'About — Ben Schulzke',

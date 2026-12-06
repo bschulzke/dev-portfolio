@@ -81,7 +81,13 @@ const liveSite = computed(() => {
         <figcaption>{{ media.description }}</figcaption>
       </template>
       <template v-else>
-        <iframe :src="media.src" :title="media.description" sandbox="allow-scripts"></iframe>
+        <iframe
+          class="case-study__embed"
+          :src="media.src"
+          :title="media.description"
+          sandbox="allow-scripts"
+          loading="lazy"
+        ></iframe>
         <figcaption v-if="media.fullScreenHref">
           <a :href="media.fullScreenHref">Open full screen</a>
         </figcaption>

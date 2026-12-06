@@ -94,6 +94,56 @@ describe('public/_headers', () => {
     expect(block('/*')['Strict-Transport-Security']).toBe('max-age=31536000')
   })
 
+  describe('Content-Security-Policy', () => {
+    const directives = (): Map<string, string[]> =>
+      new Map(
+        block('/*')
+          ['Content-Security-Policy']!.split(';')
+          .map((d) => d.trim().split(/\s+/))
+          .filter((parts) => parts[0])
+          .map(([name, ...sources]) => [name!, sources]),
+      )
+
+    it('frames only Cloudflare’s human check and the Connect 4 game', () => {
+      expect(directives().get('frame-src')).toEqual([
+        'https://challenges.cloudflare.com',
+        'https://bschulzke.github.io/connect-4-vue/',
+      ])
+    })
+
+    it('allows the game’s path only, never all of github.io, any host or a scheme', () => {
+      const frameSrc = directives().get('frame-src')!
+      for (const broad of [
+        '*',
+        'https:',
+        'http:',
+        'data:',
+        'blob:',
+        "'self'",
+        'https://bschulzke.github.io',
+        'https://bschulzke.github.io/',
+        'https://*.github.io',
+      ]) {
+        expect(frameSrc).not.toContain(broad)
+      }
+      // A path ending in "/" matches only that directory, not a sibling like /connect-4-vue-evil/.
+      for (const source of frameSrc) expect(source).toMatch(/^https:\/\/[^*]+(\/[^*]*\/)?$/)
+    })
+
+    it('still lets no other site frame this one', () => {
+      expect(directives().get('frame-ancestors')).toEqual(["'none'"])
+      expect(block('/*')['X-Frame-Options']).toBe('DENY')
+    })
+
+    it('loads scripts only from this site and Cloudflare’s human check', () => {
+      expect(directives().get('script-src')).toEqual([
+        "'self'",
+        'https://challenges.cloudflare.com',
+      ])
+      expect(directives().get('default-src')).toEqual(["'self'"])
+    })
+  })
+
   it('caches hashed assets immutably', () => {
     expect(block('/assets/*')['Cache-Control']).toBe('public, max-age=31536000, immutable')
   })

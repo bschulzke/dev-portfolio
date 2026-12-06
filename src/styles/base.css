@@ -295,6 +295,11 @@ iframe {
   border: 1px solid var(--color-rule);
 }
 
+.case-study__embed {
+  aspect-ratio: auto;
+  height: var(--embed-height);
+}
+
 code {
   font-family: var(--font-mono);
   font-size: var(--code-size);

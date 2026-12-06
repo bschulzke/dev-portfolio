@@ -82,7 +82,7 @@ Headline naming the system property (not the category) → 2–3 sentence summar
 `src/data/projects.ts` is the authoritative source for each project's facts, numbers, stories and links, and for their order. Change project content there, not here. Rules that still apply:
 - **Shenan-Again Loop Timer:** link to the live site; **don't embed the live app** (embedded visits would create games on the production server).
 - **The Clearing:** the repo is private, so the page shows annotated excerpts and diagrams, never links. Never include `kernel.ts`, `data/`, `.env` or `agent/consolidation.ts`. Phrase how long it has run relative to its start date ("since June 2026"), never as a month count that goes stale. The self-redeployment supervisor is designed, not built; always say so.
-- **Connect 4** (unpublished until build step 5): embed the modernized game (client-side only, no server cost), deployed separately, in a sandboxed iframe with a keyboard-accessible "open full screen" link. Its story is the modernization itself (Vue CLI → Vite, TypeScript, Composition API, unit tests for win detection and the AI, accessibility), with a short before/after.
+- **Connect 4:** published and featured on Home. Embeds the modernized game (client-side only, no server cost) from GitHub Pages (`https://bschulzke.github.io/connect-4-vue/?theme=minimal`) in an iframe sandboxed with `allow-scripts` alone, with a keyboard-accessible "open full screen" link. CSP `frame-src` allows only that path (and Turnstile); tests in `worker/__tests__/router.spec.ts` and `e2e/connect4.spec.ts` keep it that narrow. Its story is the modernization itself (Vue CLI → Vite, TypeScript, Composition API, tests, accessibility), with a short before/after; the deep dive is the AI scoring bug, which Claude found while writing the characterization tests, and the page says so. "AI was wrong" is a hidden todo until Ben has a real example.
 
 ## B-Bot
 - **Speaks about Ben in the third person.** Always-visible label: "B-Bot is an AI assistant that answers questions about Ben. It can be wrong — check the pages or email Ben."
@@ -106,5 +106,5 @@ Headline naming the system property (not the category) → 2–3 sentence summar
 2. Project pages (timer and acting site first, then The Clearing).
 3. Design pass: agree a direction (homepage first, then a case-study page), then apply the design system site-wide. Done ("Technical journal").
 4. B-Bot backend with every protection in place and its acceptance checks passing (including the circuit breaker), then the UI.
-5. Connect 4 modernization (separate repo), then embed.
+5. Connect 4 modernization (separate repo), then embed. Done.
 6. B-Bot mock mode (done), then custom domain, `workers_dev: false`, Search Console.
