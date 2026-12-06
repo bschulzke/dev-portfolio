@@ -126,8 +126,13 @@ describe('public/_headers', () => {
       ]) {
         expect(frameSrc).not.toContain(broad)
       }
-      // A path ending in "/" matches only that directory, not a sibling like /connect-4-vue-evil/.
-      for (const source of frameSrc) expect(source).toMatch(/^https:\/\/[^*]+(\/[^*]*\/)?$/)
+      // Apart from Turnstile's own origin, every source must be a host plus a non-empty path ending
+      // in "/": that matches only the directory, not a sibling like /connect-4-vue-evil/ or the
+      // whole host.
+      for (const source of frameSrc) {
+        if (source === 'https://challenges.cloudflare.com') continue
+        expect(source).toMatch(/^https:\/\/[a-z0-9.-]+\/[^*\s/][^*\s]*\/$/)
+      }
     })
 
     it('still lets no other site frame this one', () => {
