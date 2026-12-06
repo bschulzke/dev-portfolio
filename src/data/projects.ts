@@ -683,7 +683,7 @@ const actingSource = (path: string, from: number, to: number) => ({
 const actingSite: Project = {
   slug: 'benschulzke-com',
   name: 'benschulzke.com',
-  featured: true,
+  featured: false,
   published: true,
   headline: 'An acting portfolio whose content layer enforces its own rules',
   summary:
@@ -950,30 +950,210 @@ const bbotProject: Project = {
   factsAsOf: { repo: SITE_REPO, sha: SITE_SHA, checked: 'December 2026' },
 }
 
+// Code facts on the Connect 4 page were checked against this commit of master.
+// The deep dive quotes the 2023 code and the fix at their own commits.
+const C4_REPO = 'bschulzke/connect-4-vue'
+const C4_SHA = '57479e361e24863bc4a816a853ef8a530027cd63'
+// The characterization tests, written before anything else changed.
+const C4_PINNED_SHA = '6a97aebcbe3adb38518c8c8aa4a572b52cf2f26b'
+// The scoring fix, made before the migration.
+const C4_FIX_SHA = 'cf14eeaf37d9011cbb33629fe4915a67a14d810a'
+const c4Source = (sha: string, path: string, from: number, to: number) => ({
+  repo: C4_REPO,
+  sha,
+  path,
+  lines: [from, to] as [number, number],
+})
+const C4_LIVE = 'https://bschulzke.github.io/connect-4-vue/'
+
 const connect4: Project = {
   slug: 'connect-4',
   name: 'Connect 4',
   featured: true,
-  // Unpublished until build step 5: the modernization story and the embed.
-  published: false,
-  headline: 'Connect 4 against an alpha-beta search AI running in a Web Worker',
+  published: true,
+  headline: 'A 2023 game modernized behind tests that pinned its old behaviour first',
   summary:
-    'Connect 4 against an alpha-beta search AI running in a Web Worker, with adjustable difficulty (the lowest levels deliberately make some bad moves), hints, and colour and player selection. Built in 2023 and being modernized in its own repo.',
-  stack: ['Vue', 'Web Workers', 'Alpha-beta search'],
+    'Connect 4 against an alpha-beta search AI that runs in a Web Worker, first built in 2023. The modernization began with tests that pinned how the old code behaved, then moved it to Vite, TypeScript and the Composition API with those tests unchanged, and added accessibility, three themes and a phone layout.',
+  stack: [
+    'Vue 3',
+    'TypeScript',
+    'Vite',
+    'Web Workers',
+    'Playwright',
+    'Node.js test runner',
+    'GitHub Actions',
+    'GitHub Pages',
+  ],
   role: 'Solo project.',
-  facts: [],
-  media: todo('Ben: URL of the deployed modernized game, for the sandboxed embed'),
-  deepDive: {
-    title: 'Modernizing a 2023 Vue app',
-    summary:
-      'Vue CLI to Vite, TypeScript, the Composition API, unit tests for win detection and the AI, and accessibility.',
-    body: todo('step 4: modernization story with a short before/after'),
+  facts: [
+    '66 characterization tests pin win detection and the AI’s moves and scores; the migration didn’t change one expected value.',
+    '182 unit and characterization tests run with Node’s built-in test runner.',
+    '107 Playwright tests run in Chromium, Firefox and WebKit on every pull request: keyboard play, screen-reader announcements, an axe scan of every theme in light and dark, touch aiming, the one-screen phone layout and the sandboxed embed.',
+    'No requests to other hosts: the fonts are bundled with the game.',
+  ],
+  media: {
+    kind: 'embed',
+    src: `${C4_LIVE}?theme=minimal`,
+    description: 'Connect 4: the modernized game, playable, in its Minimalist theme',
+    fullScreenHref: `${C4_LIVE}?theme=minimal`,
+    width: 704,
+    height: 760,
   },
-  stories: [],
+  factsAsOf: { repo: C4_REPO, sha: C4_SHA, checked: 'December 2026' },
+  deepDive: {
+    title: 'The AI never counted its own threats in a column',
+    summary:
+      'A scoring bug from 2023 turned the board upside down on every other check, so the AI ignored its own vertical threats and counted the opponent’s twice. Claude found it while writing the tests that pinned the old behaviour, before any code was migrated; fixing it made the scoring correct, and a 490-game match showed it didn’t make the AI stronger.',
+    source: c4Source(C4_PINNED_SHA, 'public/agent.js', 277, 322),
+    body: [
+      {
+        type: 'p',
+        text: 'Before changing anything, the modernization pinned how the 2023 code behaved with characterization tests: win detection, the search depth each difficulty level uses, the AI’s move in fixed positions, and the score its evaluation gives a position. Claude wrote those tests, and while writing them it found a bug in the evaluation that had been there since 2023.',
+      },
+      {
+        type: 'p',
+        text: 'The evaluation scores a position by counting threat patterns, such as three in a row with a space after them, along rows, columns and diagonals. To check both diagonal directions, `countThreats` flips the board:',
+      },
+      {
+        type: 'code',
+        lang: 'js',
+        caption:
+          '2023: `[...board]` copies the outer array, but `row.reverse()` reverses each column in place.',
+        source: c4Source(C4_PINNED_SHA, 'public/agent.js', 294, 297),
+        code: `function checkDiagonal(b) {
+    let count = 0;
+    for (let op of [null, (board) => [...board].map(row => row.reverse())]) {
+        let opBoard = op ? op([...b]) : [...b];`,
+      },
+      {
+        type: 'p',
+        text: 'The board is stored as columns, and `[...board]` copies only the outer array, so `row.reverse()` turned the real board’s columns upside down. Each call left the board flipped for the next one, so every other threat pattern was checked against an upside-down board. Rows and diagonals read the same either way up; columns don’t. With the patterns always checked in the same order, the mover’s own column patterns always landed on the upside-down board, where a stack of pieces with space above it can’t match, and the opponent’s matched both ways.',
+      },
+      {
+        type: 'p',
+        text: 'A characterization test records what the code does, not what it should do, so the test pinned the bug as it was, with a comment saying why:',
+      },
+      {
+        type: 'code',
+        lang: 'js',
+        caption:
+          'The characterization test as first written: the mover’s own column of three scores 0, the opponent’s −2.2.',
+        source: c4Source(C4_PINNED_SHA, 'tests/characterization/ai-choice.test.mjs', 142, 151),
+        code: `it("threats in columns: the mover's own are never counted, the opponent's are", () => {
+  // countThreats reverses the board's columns in place, so the column patterns
+  // are matched against an upside-down board on every other call. For the
+  // mover's patterns that lands on the wrong orientation every time.
+  const columnPair = board('.......', '.......', '.......', '.......', '.2.....', '.2.....');
+  close(aiEvaluation(columnPair, { player: 2, other: 1 }), 0);
+  const columnThree = board('.......', '.......', '.......', '.2.....', '.2.....', '.2.....');
+  close(aiEvaluation(columnThree, { player: 2, other: 1 }), 0);
+  close(aiEvaluation(columnThree, { player: 1, other: 2 }), -2.2);
+});`,
+      },
+      {
+        type: 'p',
+        text: 'I chose to fix it before the migration, so the migration itself would change nothing. The same commit fixed two smaller bugs the tests had also pinned: rows and columns had each other’s weights, because the code read the column-major board as if it were row-major, and a typo (`$}`) in one of the opponent’s patterns meant it could never match. The flip now copies each column first:',
+      },
+      {
+        type: 'code',
+        lang: 'js',
+        caption: 'The fix: each column is copied before it’s reversed.',
+        source: c4Source(C4_FIX_SHA, 'public/agent.js', 303, 303),
+        code: `for (let op of [null, (board) => [...board].map(row => [...row].reverse())]) {`,
+      },
+      {
+        type: 'p',
+        text: 'The tests that pinned the bug became tests of what should be true. Swapping the two players must negate the score, in every test position. And the AI must still open in the centre column at every search depth: with only the flip fixed, it opened in column 6 at depth 3, so I made the centre opening a requirement, and the test fails on that version.',
+      },
+      {
+        type: 'code',
+        lang: 'js',
+        caption: 'After the fix: the evaluation is symmetric between the players.',
+        source: c4Source(C4_FIX_SHA, 'tests/characterization/ai-choice.test.mjs', 165, 173),
+        code: `it('is symmetric: swapping players negates the score, in every test position', () => {
+  const boards = [
+    ...Object.values(positions),
+    ...goldenPositions.map(({ rows }) => board(...rows)),
+  ];
+  for (const game of boards) {
+    close(aiEvaluation(game, { player: 1, other: 2 }), -aiEvaluation(game, { player: 2, other: 1 }));
+  }
+});`,
+      },
+      {
+        type: 'p',
+        text: 'Did the fix make the AI stronger? A script in the repository, `scripts/compare-agents.mjs`, plays two versions against each other from all 49 two-move openings, each with both colours. Over 490 games at search depths 1 to 5, the fixed AI scored 54% against the 2023 one; at depth 5, which the hardest levels and hints use, it scored 48%. So it’s a correctness fix, not a stronger AI. The results are in the repository’s pull request #2.',
+      },
+    ],
+  },
+  stories: [
+    {
+      title: 'Before and after',
+      summary:
+        'In 2023 the app used Vue CLI (since deprecated), node-sass and the Options API, with no tests, and its build output and Python cache files were committed. Now it uses Vite, TypeScript and `<script setup>`, with CI on every pull request, keyboard and screen-reader play, three themes and a phone layout that fits one screen.',
+      excerpts: [
+        {
+          type: 'figure',
+          src: '/images/connect-4-2023.webp',
+          alt: 'The 2023 version mid-game: a grid of grey outlined circles with red and yellow pieces, a green Restart button above it, small Human dropdowns and a difficulty slider at the top, and small hint and GitHub icons in the corners.',
+          caption: 'Before: the 2023 build, served from the repository’s history.',
+          width: 1280,
+          height: 800,
+        },
+        {
+          type: 'figure',
+          src: '/images/connect-4-2026.webp',
+          alt: 'The modernized version mid-game in its Minimalist theme: a sidebar with the title, a theme switcher, “Player One to move”, each player’s settings and Restart and Hint buttons; the board on the right, with black solid pieces, orange hollow ones and column numbers below.',
+          caption: 'After: the same moves in the Minimalist theme, December 2026.',
+          width: 1280,
+          height: 800,
+        },
+      ],
+    },
+    {
+      title: 'A migration with the behaviour pinned',
+      summary:
+        'The characterization tests reach the code only through an adapter. The migration replaced the adapter that loaded the 2023 files with one over the new TypeScript modules; from the last commit before the migration to the migrated code, the test files changed only in that import.',
+      source: { repo: C4_REPO, sha: C4_SHA, path: 'tests/characterization/adapter.mjs' },
+    },
+    {
+      title: 'An AI that runs inside this page’s sandbox',
+      summary:
+        'This page embeds the game in an iframe sandboxed with `allow-scripts` alone, which gives it an opaque origin, and there Chromium and Firefox refuse to start a worker from the worker’s own file. So the worker is bundled inline and started from a `blob:` URL the page creates, as a classic worker, because Chromium won’t run a module worker from a `blob:` URL in an opaque origin. The game’s browser tests load it in that sandbox in all three engines.',
+    },
+    {
+      title: 'Aiming by mouse, touch and keyboard',
+      summary:
+        'A preview shows where a piece will land: under the mouse, under a finger that’s still pressed (slide to move it, drag off the board to cancel, release to drop), or at the keyboard’s column. An earlier version showed the keyboard’s column whenever the board had focus; on a phone, where a tap focuses the board, a ring sat on one column all game. I found that on my phone.',
+    },
+    {
+      title: 'A phone layout that fits the screen',
+      summary:
+        'On phones the game fits one screen, with the settings in a sheet. It passed every emulated test but didn’t fit on my iPhone: a leftover `min-height: 100vh` overrode the layout’s height, and on iPhone Safari `100vh` is the height with the toolbars hidden. The height is now measured in code, and when the game fits, the page can’t scroll.',
+    },
+  ],
   features: [],
-  howIBuiltIt: todo('step 4: How I built it'),
-  weaknesses: todo('step 4: weaknesses and what I’d do differently'),
-  links: [{ label: 'Repository', href: 'https://github.com/bschulzke/connect-4-vue' }],
+  // From Ben (the modernization sessions, December 2026); commits checked against the repo.
+  howIBuiltIt: {
+    delegated:
+      'I directed Claude to write the code, one step at a time: the characterization tests, the scoring fix, the migration to Vite and TypeScript, accessibility and embedding, CI and documentation, then the themes and the phone layout. My first attempt, one prompt covering the whole modernization, spun for an hour, so I split the work into steps, each ending in a pull request I reviewed.',
+    decided:
+      'I chose to fix the scoring bug before migrating, so the migration itself would change nothing, and required proof that the AI still opens in the centre. I kept all three design directions as switchable themes, proposed aiming by hover and by dragging, and asked for the phone layout to fit one screen with the settings in a sheet.',
+    verified:
+      'The characterization tests passed on the 2023 code before anything changed, and their expected values stayed the same through the migration. CI runs lint, type-checking, the unit tests and the browser tests in three engines on every pull request. I played the changes on my iPhone, which found two bugs the emulated tests couldn’t: the stuck column highlight and a layout taller than the screen.',
+    aiWasWrong: todo('Ben: one place where an AI suggestion was wrong, and how it was caught'),
+  },
+  weaknesses: [
+    'The AI’s evaluation is still weak: the fix made its scoring correct, not stronger. I’d tune its weights, for example with a bonus for the centre column, using the match script as the yardstick.',
+    'Accessibility is checked with axe and with tests of what the screen reader is told, not with real screen readers.',
+    'Safari is tested through WebKit on Linux and on my own iPhone only. Desktop browsers can’t reproduce iPhone Safari’s viewport, which is how the phone layout bug reached the live site.',
+    'Players and difficulty are locked during a game, as they were in 2023; changing them means restarting.',
+    'Embedded here, the game can’t remember its theme or open its source link: the sandbox blocks storage and new tabs. The full-screen link has neither limit.',
+  ],
+  links: [
+    { label: 'Live site', href: C4_LIVE },
+    { label: 'Repository', href: 'https://github.com/bschulzke/connect-4-vue' },
+  ],
 }
 
 /** Every project, drafts included, in display order. For data checks and scripts. */

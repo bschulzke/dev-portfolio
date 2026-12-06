@@ -75,6 +75,8 @@
   --space-5: 2.25rem;
   --space-6: 3.5rem;
   --page-width: 44rem;
+  /* An embedded app (the Connect 4 game): tall enough for its phone layout, never taller than most screens. */
+  --embed-height: clamp(35rem, 85svh, 47.5rem);
   --measure: 33rem;
   --radius: 0;
   --header-rule-width: 2px;
