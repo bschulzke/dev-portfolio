@@ -988,7 +988,7 @@ const connect4: Project = {
   facts: [
     '66 characterization tests pin win detection and the AI’s moves and scores; the migration didn’t change one expected value.',
     '182 unit and characterization tests run with Node’s built-in test runner.',
-    '107 Playwright tests run in Chromium, Firefox and WebKit on every pull request: keyboard play, screen-reader announcements, an axe scan of every theme in light and dark, touch aiming, the one-screen phone layout and the sandboxed embed.',
+    '107 Playwright tests run in each of Chromium, Firefox and WebKit on every pull request: keyboard play, screen-reader announcements, an axe scan of every theme in light and dark, touch aiming, the one-screen phone layout and the sandboxed embed.',
     'No requests to other hosts: the fonts are bundled with the game.',
   ],
   media: {
@@ -1090,7 +1090,7 @@ const connect4: Project = {
     {
       title: 'Before and after',
       summary:
-        'In 2023 the app used Vue CLI (since deprecated), node-sass and the Options API, with no tests, and its build output and Python cache files were committed. Now it uses Vite, TypeScript and `<script setup>`, with CI on every pull request, keyboard and screen-reader play, three themes and a phone layout that fits one screen.',
+        'In 2023 the app used Vue CLI (now in maintenance mode), node-sass and the Options API, with no tests, and its build output and Python cache files were committed. Now it uses Vite, TypeScript and `<script setup>`, with CI on every pull request, keyboard and screen-reader play, three themes and a phone layout that fits one screen.',
       excerpts: [
         {
           type: 'figure',
