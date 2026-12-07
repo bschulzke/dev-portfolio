@@ -65,6 +65,12 @@ describe('projects', () => {
     }
   })
 
+  it('keep each “AI was wrong” story on its own project: B-Bot’s is still Ben’s to write', () => {
+    // A bulk edit once copied Connect 4’s story into B-Bot’s page.
+    const bbot = allProjects.find((p) => p.slug === 'b-bot')!
+    expect(collectTodos(bbot).map((t) => t.path)).toContain('howIBuiltIt.aiWasWrong')
+  })
+
   describe('Connect 4', () => {
     const c4 = allProjects.find((p) => p.slug === 'connect-4')!
 
@@ -95,8 +101,8 @@ describe('projects', () => {
       expect(frameSrc.some((source) => media.src.startsWith(source))).toBe(true)
     })
 
-    it('has every section written except “AI was wrong”, which Ben left out', () => {
-      expect(collectTodos(c4).map((t) => t.path)).toEqual(['howIBuiltIt.aiWasWrong'])
+    it('has every section written, “AI was wrong” included', () => {
+      expect(collectTodos(c4).map((t) => t.path)).toEqual([])
     })
   })
 

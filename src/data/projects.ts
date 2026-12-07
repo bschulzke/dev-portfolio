@@ -950,10 +950,13 @@ const bbotProject: Project = {
   factsAsOf: { repo: SITE_REPO, sha: SITE_SHA, checked: 'December 2026' },
 }
 
-// Code facts on the Connect 4 page were checked against this commit of master.
-// The deep dive quotes the 2023 code and the fix at their own commits.
+// Code facts on the Connect 4 page were checked against this commit of master
+// (after the AI rebuild). The deep dive quotes the 2023 code and the fix at their
+// own commits, and the migration story the last commit before the AI rebuild.
 const C4_REPO = 'bschulzke/connect-4-vue'
-const C4_SHA = '57479e361e24863bc4a816a853ef8a530027cd63'
+const C4_SHA = 'c059578889ab267237ac74a614d555fa3f684079'
+// The migrated code, before the AI rebuild.
+const C4_MIGRATED_SHA = '57479e361e24863bc4a816a853ef8a530027cd63'
 // The characterization tests, written before anything else changed.
 const C4_PINNED_SHA = '6a97aebcbe3adb38518c8c8aa4a572b52cf2f26b'
 // The scoring fix, made before the migration.
@@ -973,7 +976,7 @@ const connect4: Project = {
   published: true,
   headline: 'A 2023 game modernized behind tests that pinned its old behaviour first',
   summary:
-    'Connect 4 against an alpha-beta search AI that runs in a Web Worker, first built in 2023. The modernization began with tests that pinned how the old code behaved, then moved it to Vite, TypeScript and the Composition API with those tests unchanged, and added accessibility, three themes and a phone layout.',
+    'Connect 4 against an AI that runs in a Web Worker, first built in 2023. The modernization began with tests that pinned how the old code behaved, then moved it to Vite, TypeScript and the Composition API with those tests unchanged, and added accessibility, three themes and a phone layout. With the behaviour pinned, the AI could then be rebuilt safely: six levels, from a novice to perfect play from about the middle of the game.',
   stack: [
     'Vue 3',
     'TypeScript',
@@ -986,8 +989,9 @@ const connect4: Project = {
   ],
   role: 'Solo project.',
   facts: [
-    '66 characterization tests pin win detection and the AI’s moves and scores; the migration didn’t change one expected value.',
-    '182 unit and characterization tests run with Node’s built-in test runner.',
+    'Before the migration, 66 characterization tests pinned win detection and the AI’s moves and scores; the migration didn’t change one expected value. 49 now pin the game and the rebuilt AI.',
+    '174 unit and characterization tests run with Node’s built-in test runner.',
+    'Six difficulty levels, measured by a script that plays them against each other: each scores 65–82% against the one below.',
     '107 Playwright tests run in each of Chromium, Firefox and WebKit on every pull request: keyboard play, screen-reader announcements, an axe scan of every theme in light and dark, touch aiming, the one-screen phone layout and the sandboxed embed.',
     'No requests to other hosts: the fonts are bundled with the game.',
   ],
@@ -1012,7 +1016,7 @@ const connect4: Project = {
       },
       {
         type: 'p',
-        text: 'The evaluation scores a position by counting threat patterns, such as three in a row with a space after them, along rows, columns and diagonals. To check both diagonal directions, `countThreats` flips the board:',
+        text: 'The evaluation scored a position by counting threat patterns, such as three in a row with a space after them, along rows, columns and diagonals. To check both diagonal directions, `countThreats` flipped the board:',
       },
       {
         type: 'code',
@@ -1052,7 +1056,7 @@ const connect4: Project = {
       },
       {
         type: 'p',
-        text: 'I chose to fix it before the migration, so the migration itself would change nothing. The same commit fixed two smaller bugs the tests had also pinned: rows and columns had each other’s weights, because the code read the column-major board as if it were row-major, and a typo (`$}`) in one of the opponent’s patterns meant it could never match. The flip now copies each column first:',
+        text: 'I chose to fix it before the migration, so the migration itself would change nothing. The same commit fixed two smaller bugs the tests had also pinned: rows and columns had each other’s weights, because the code read the column-major board as if it were row-major, and a typo (`$}`) in one of the opponent’s patterns meant it could never match. The fixed flip copied each column first:',
       },
       {
         type: 'code',
@@ -1063,7 +1067,7 @@ const connect4: Project = {
       },
       {
         type: 'p',
-        text: 'The tests that pinned the bug became tests of what should be true. Swapping the two players must negate the score, in every test position. And the AI must still open in the centre column at every search depth: with only the flip fixed, it opened in column 6 at depth 3, so I made the centre opening a requirement, and the test fails on that version.',
+        text: 'The tests that pinned the bug became tests of what should be true. Swapping the two players had to negate the score, in every test position. And the AI must still open in the centre column at every search depth: with only the flip fixed, it opened in column 6 at depth 3, so I made the centre opening a requirement, and the test fails on that version.',
       },
       {
         type: 'code',
@@ -1082,7 +1086,7 @@ const connect4: Project = {
       },
       {
         type: 'p',
-        text: 'Did the fix make the AI stronger? A script in the repository, `scripts/compare-agents.mjs`, plays two versions against each other from all 49 two-move openings, each with both colours. Over 490 games at search depths 1 to 5, the fixed AI scored 54% against the 2023 one; at depth 5, which the hardest levels and hints use, it scored 48%. So it’s a correctness fix, not a stronger AI. The results are in the repository’s pull request #2.',
+        text: 'Did the fix make the AI stronger? A script then in the repository, `scripts/compare-agents.mjs`, played two versions against each other from all 49 two-move openings, each with both colours. Over 490 games at search depths 1 to 5, the fixed AI scored 54% against the 2023 one; at depth 5, which the hardest levels and hints used, it scored 48%. So it was a correctness fix, not a stronger AI. The results are in the repository’s pull request #2. The AI rebuild later replaced this evaluation altogether (see “Rebuilding the AI on the pins”).',
       },
     ],
   },
@@ -1114,7 +1118,13 @@ const connect4: Project = {
       title: 'A migration with the behaviour pinned',
       summary:
         'The characterization tests reach the code only through an adapter. The migration replaced the adapter that loaded the 2023 files with one over the new TypeScript modules; from the last commit before the migration to the migrated code, the test files changed only in that import.',
-      source: { repo: C4_REPO, sha: C4_SHA, path: 'tests/characterization/adapter.mjs' },
+      source: { repo: C4_REPO, sha: C4_MIGRATED_SHA, path: 'tests/characterization/adapter.mjs' },
+    },
+    {
+      title: 'Rebuilding the AI on the pins',
+      summary:
+        'With the behaviour pinned, the AI could be replaced safely: the pins say exactly which moves change, and every change is listed in the commit and the tests’ README. The new AI has six levels. Levels 0 and 1 play like novices who miss things, diagonals most; 2 to 4 search further ahead at each level; 5 hands over to a perfect solver once it can settle the position. A script plays every level against every other and against reference bots, so the difficulty curve is measured rather than guessed: each level scores 65–82% against the one below. Playing it myself found two problems the script had missed (see “How I built it”).',
+      source: { repo: C4_REPO, sha: C4_SHA, path: 'docs/skill-ladder.md' },
     },
     {
       title: 'An AI that runs inside this page’s sandbox',
@@ -1136,15 +1146,17 @@ const connect4: Project = {
   // From Ben (the modernization sessions, December 2026); commits checked against the repo.
   howIBuiltIt: {
     delegated:
-      'I directed Claude to write the code, one step at a time: the characterization tests, the scoring fix, the migration to Vite and TypeScript, accessibility and embedding, CI and documentation, then the themes and the phone layout. My first attempt, one prompt covering the whole modernization, spun for an hour, so I split the work into steps, each ending in a pull request I reviewed.',
+      'I directed Claude to write the code, one step at a time: the characterization tests, the scoring fix, the migration to Vite and TypeScript, accessibility and embedding, CI and documentation, then the themes, the phone layout and the AI rebuild. My first attempt, one prompt covering the whole modernization, spun for an hour, so I split the work into steps, each ending in a pull request I reviewed.',
     decided:
-      'I chose to fix the scoring bug before migrating, so the migration itself would change nothing, and required proof that the AI still opens in the centre. I kept all three design directions as switchable themes, proposed aiming by hover and by dragging, and asked for the phone layout to fit one screen with the settings in a sheet.',
+      'I chose to fix the scoring bug before migrating, so the migration itself would change nothing, and required proof that the AI still opens in the centre. I kept all three design directions as switchable themes, proposed aiming by hover and by dragging, and asked for the phone layout to fit one screen with the settings in a sheet. For the AI rebuild I wanted the easiest level to make real mistakes and the hardest to be formidable; I chose a top level that plays perfectly once the solver can take over, with a deep search before that, over shipping a precomputed opening book.',
     verified:
-      'The characterization tests passed on the 2023 code before anything changed, and their expected values stayed the same through the migration. CI runs lint, type-checking, the unit tests and the browser tests in three engines on every pull request. I played the changes on my iPhone, which found two bugs the emulated tests couldn’t: the stuck column highlight and a layout taller than the screen.',
-    aiWasWrong: todo('Ben: one place where an AI suggestion was wrong, and how it was caught'),
+      'The characterization tests passed on the 2023 code before anything changed, and their expected values stayed the same through the migration. CI runs lint, type-checking, the unit tests and the browser tests in three engines on every pull request. I played the changes on my iPhone, which found two bugs the emulated tests couldn’t: the stuck column highlight and a layout taller than the screen. I played the rebuilt AI too, which found a four-move trick that beat the novice levels, and a jump in difficulty from level 1 to level 2 that the scores didn’t show.',
+    aiWasWrong:
+      'Claude’s first novice levels blocked a threat they noticed but otherwise ignored their opponent’s lines, and its measuring script said the difficulty curve was even, because none of the script’s reference bots played with a plan. Playing them, I found that starting in the centre and adding two stones along the bottom row, which makes two threats at once, beat levels 0 and 1 in four moves most of the time: 69% and 88% of 1,000 simulated games against each. The fix taught the novices to see that coming and added a bot to the script that plays that way. The plan now works 36% of the time against level 0 and 8.5% against level 1, and a test keeps it within limits.',
   },
   weaknesses: [
-    'The AI’s evaluation is still weak: the fix made its scoring correct, not stronger. I’d tune its weights, for example with a bonus for the centre column, using the match script as the yardstick.',
+    'Level 5 isn’t perfect from the first move. Until the solver can settle a position within its budget, usually from about the middle of the game, it plays a deep search, and that’s where it drops points: it scores 82% against level 4. A precomputed opening book would close the gap.',
+    'The difficulty curve is measured against bots, not people. Two problems with it reached me only by playing; testing with real beginners would find more.',
     'Accessibility is checked with axe and with tests of what the screen reader is told, not with real screen readers.',
     'Safari is tested through WebKit on Linux and on my own iPhone only. Desktop browsers can’t reproduce iPhone Safari’s viewport, which is how the phone layout bug reached the live site.',
     'Players and difficulty are locked during a game, as they were in 2023; changing them means restarting.',
