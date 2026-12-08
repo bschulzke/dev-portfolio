@@ -17,6 +17,6 @@ test('the home page links to the full project list', async ({ page }) => {
   await expect(all).toHaveAttribute('href', '/projects')
   await all.click()
   await expect(page).toHaveURL(/\/projects$/)
-  // B-Bot, the project the home page doesn't feature, is one click away.
-  await expect(page.locator('main a[href="/projects/b-bot"]').first()).toBeVisible()
+  // The Clearing, a project the home page doesn't feature, is one click away.
+  await expect(page.locator('main a[href="/projects/the-clearing"]').first()).toBeVisible()
 })

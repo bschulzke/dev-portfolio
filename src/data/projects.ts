@@ -205,7 +205,7 @@ const clearingSource = (path: string, from: number, to: number, sha: string = CL
 const clearing: Project = {
   slug: 'the-clearing',
   name: 'The Clearing',
-  featured: true,
+  featured: false,
   published: true,
   headline: 'A stateful service that runs unattended for months on a fixed budget',
   summary:
@@ -855,7 +855,7 @@ const { maxQuestionChars, maxTurns, maxHistoryChars } = bbot.limits
 const bbotProject: Project = {
   slug: 'b-bot',
   name: 'B-Bot',
-  featured: false,
+  featured: true,
   // Shown only while B-Bot itself is live on the site.
   published: bbot.status === 'live',
   headline: 'A public AI assistant whose spending stops at a daily budget',

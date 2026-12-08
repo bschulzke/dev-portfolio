@@ -96,9 +96,9 @@ test.describe('without JavaScript', () => {
   test('pages render and links navigate', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('h1')).toHaveText('Ben Schulzke')
-    await page.getByRole('link', { name: 'The Clearing' }).click()
+    await page.getByRole('link', { name: 'B-Bot', exact: true }).click()
     await expect(page.locator('h1')).toHaveText(
-      'A stateful service that runs unattended for months on a fixed budget',
+      'A public AI assistant whose spending stops at a daily budget',
     )
   })
 })
