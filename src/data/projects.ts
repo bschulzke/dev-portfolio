@@ -954,7 +954,7 @@ const bbotProject: Project = {
 // (after the AI rebuild). The deep dive quotes the 2023 code and the fix at their
 // own commits, and the migration story the last commit before the AI rebuild.
 const C4_REPO = 'bschulzke/connect-4-vue'
-const C4_SHA = 'c059578889ab267237ac74a614d555fa3f684079'
+const C4_SHA = '1f7d910378c359316c301d971321008c46f8a0a6'
 // The migrated code, before the AI rebuild.
 const C4_MIGRATED_SHA = '57479e361e24863bc4a816a853ef8a530027cd63'
 // The characterization tests, written before anything else changed.
@@ -990,9 +990,9 @@ const connect4: Project = {
   role: 'Solo project.',
   facts: [
     'Before the migration, 66 characterization tests pinned win detection and the AI’s moves and scores; the migration didn’t change one expected value. 49 now pin the game and the rebuilt AI.',
-    '174 unit and characterization tests run with Node’s built-in test runner.',
+    '179 unit and characterization tests run with Node’s built-in test runner.',
     'Six difficulty levels, measured by a script that plays them against each other: each scores 65–82% against the one below.',
-    '107 Playwright tests run in each of Chromium, Firefox and WebKit on every pull request: keyboard play, screen-reader announcements, an axe scan of every theme in light and dark, touch aiming, the one-screen phone layout and the sandboxed embed.',
+    '120 Playwright tests run in each of Chromium, Firefox and WebKit on every pull request: keyboard play, screen-reader announcements, an axe scan of every theme in light and dark, touch aiming, the one-screen phone layout and the sandboxed embed.',
     'No requests to other hosts: the fonts are bundled with the game.',
   ],
   media: {
@@ -1127,6 +1127,12 @@ const connect4: Project = {
       source: { repo: C4_REPO, sha: C4_SHA, path: 'docs/skill-ladder.md' },
     },
     {
+      title: 'A review that shows the move that lost',
+      summary:
+        'After a game you lose or draw, a Review button can show where it turned. It’s only an offer: it runs in its own worker, nothing waits for it, and Restart works as before. It replays the position before the deciding move, marks the moves that would have done better and, after a loss, steps through how the opponent wins from there. From about the middle of the game the solver judges each move exactly. Earlier, a search ten moves ahead (five each) can only prove that a move walked into a quick loss, so the review says the alternative “would have avoided losing quickly”, not that it was best. The move it shows is the last mistake it can prove: an earlier slip that the opponent gave back doesn’t matter in hindsight.',
+      source: { repo: C4_REPO, sha: C4_SHA, path: 'src/ai/review.ts' },
+    },
+    {
       title: 'An AI that runs inside this page’s sandbox',
       summary:
         'This page embeds the game in an iframe sandboxed with `allow-scripts` alone, which gives it an opaque origin, and there Chromium and Firefox refuse to start a worker from the worker’s own file. So the worker is bundled inline and started from a `blob:` URL the page creates, as a classic worker, because Chromium won’t run a module worker from a `blob:` URL in an opaque origin. The game’s browser tests load it in that sandbox in all three engines.',
@@ -1148,7 +1154,7 @@ const connect4: Project = {
     delegated:
       'I directed Claude to write the code, one step at a time: the characterization tests, the scoring fix, the migration to Vite and TypeScript, accessibility and embedding, CI and documentation, then the themes, the phone layout and the AI rebuild. My first attempt, one prompt covering the whole modernization, spun for an hour, so I split the work into steps, each ending in a pull request I reviewed.',
     decided:
-      'I chose to fix the scoring bug before migrating, so the migration itself would change nothing, and required proof that the AI still opens in the centre. I kept all three design directions as switchable themes, proposed aiming by hover and by dragging, and asked for the phone layout to fit one screen with the settings in a sheet. For the AI rebuild I wanted the easiest level to make real mistakes and the hardest to be formidable; I chose a top level that plays perfectly once the solver can take over, with a deep search before that, over shipping a precomputed opening book.',
+      'I chose to fix the scoring bug before migrating, so the migration itself would change nothing, and required proof that the AI still opens in the centre. I kept all three design directions as switchable themes, proposed aiming by hover and by dragging, and asked for the phone layout to fit one screen with the settings in a sheet. For the AI rebuild I wanted the easiest level to make real mistakes and the hardest to be formidable; I chose a top level that plays perfectly once the solver can take over, with a deep search before that, over shipping a precomputed opening book. For the game review, I picked which move it shows (the last decisive mistake, not the first) and required it to be optional and easy to skip.',
     verified:
       'The characterization tests passed on the 2023 code before anything changed, and their expected values stayed the same through the migration. CI runs lint, type-checking, the unit tests and the browser tests in three engines on every pull request. I played the changes on my iPhone, which found two bugs the emulated tests couldn’t: the stuck column highlight and a layout taller than the screen. I played the rebuilt AI too, which found a four-move trick that beat the novice levels, and a jump in difficulty from level 1 to level 2 that the scores didn’t show.',
     aiWasWrong:
@@ -1157,6 +1163,7 @@ const connect4: Project = {
   weaknesses: [
     'Level 5 isn’t perfect from the first move. Until the solver can settle a position within its budget, usually from about the middle of the game, it plays a deep search, and that’s where it drops points: it scores 82% against level 4. A precomputed opening book would close the gap.',
     'The difficulty curve is measured against bots, not people. Two problems with it reached me only by playing; testing with real beginners would find more.',
+    'The game review checks opening moves only for quick losses, so a slow-burning mistake in the opening goes unnoticed, and I haven’t timed a review on a phone.',
     'Accessibility is checked with axe and with tests of what the screen reader is told, not with real screen readers.',
     'Safari is tested through WebKit on Linux and on my own iPhone only. Desktop browsers can’t reproduce iPhone Safari’s viewport, which is how the phone layout bug reached the live site.',
     'Players and difficulty are locked during a game, as they were in 2023; changing them means restarting.',
