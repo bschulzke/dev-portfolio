@@ -210,6 +210,34 @@ describe('privacy', () => {
     }
   })
 
+  it('nothing on The Clearing page is sourced from a private file', () => {
+    // Private, but quotable: what an excerpt's, story's or deep dive's source
+    // path must never be (the kernel, the data directory, env files and the
+    // consolidation prompt).
+    const privatePaths = [
+      /(^|\/)kernel\.ts$/,
+      /^(\.\/)?data\//,
+      /(^|\/)\.env/,
+      /(^|\/)consolidation\.ts$/,
+    ]
+    const clearing = allProjects.find((p) => p.slug === 'the-clearing')
+    const dive = filled(clearing?.deepDive)
+    const stories = [
+      ...(dive ? [dive] : []),
+      ...(clearing?.stories ?? []),
+      ...(clearing?.features ?? []),
+    ]
+    const blocks = [...(filled(dive?.body) ?? []), ...stories.flatMap((s) => s.excerpts ?? [])]
+    const paths = [
+      ...stories.flatMap((s) => (s.source ? [s.source.path] : [])),
+      ...blocks.flatMap((b) => (b.type === 'code' && b.source ? [b.source.path] : [])),
+    ]
+    expect(paths.length).toBeGreaterThan(0)
+    for (const path of paths) {
+      for (const pattern of privatePaths) expect(path, `sourced from ${path}`).not.toMatch(pattern)
+    }
+  })
+
   it('no data file names a private file of The Clearing', () => {
     const files = readdirSync(dataDir).filter((f) => f.endsWith('.ts'))
     expect(files.length).toBeGreaterThan(0)
