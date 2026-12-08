@@ -148,3 +148,16 @@ describe('buildDigest', () => {
     expect(text).toContain('1 question, $0.0001 in total')
   })
 })
+
+describe('B-Bot knowledge privacy', () => {
+  // The Clearing's identity kernel, data directory, consolidation prompt and env
+  // files never reach B-Bot. The data files are checked in src/data; this checks
+  // what B-Bot is actually given, in case the knowledge builder adds anything.
+  it('names none of The Clearing’s private files', () => {
+    const given = `${SYSTEM_INSTRUCTIONS}\n${knowledgeDocument()}`
+    for (const word of ['kernel.ts', 'consolidation.ts', '.env']) expect(given).not.toContain(word)
+    // A path into The Clearing's data/ directory, however it's quoted (the
+    // site's own src/data isn't one).
+    expect(given).not.toMatch(/(?<!src\/)\bdata\//)
+  })
+})

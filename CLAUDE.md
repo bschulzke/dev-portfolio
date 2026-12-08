@@ -19,7 +19,7 @@ This repo is public, including this file. Keep it free of secrets and private no
 - **Content lives in typed data files** in `src/data/` (site, about, resume, projects, bbot). Pages render from data; copy changes never require touching components.
 - **Curly apostrophes and quotes** (’ ‘ “ ”) in all site copy, whatever the source uses, including text Ben supplies. Straight quotes only in code: code blocks and excerpts, inline `code` spans, URLs and other non-prose fields. `src/data/__tests__/typography.spec.ts` enforces this for the data files.
 - **Public-repo quality:** lint, type-check, unit tests, CI on pull requests, a clear README. **No secrets in the repo, ever**: API keys live only in Cloudflare Worker secrets (production) and a git-ignored `.dev.vars` (local).
-- **Privacy:** nothing from The Clearing's identity kernel (`kernel.ts`), its `data/` directory, or its consolidation prompt appears on the site, in B-Bot's knowledge, or in this repo. Describe the kernel's function only.
+- **Privacy:** nothing from The Clearing's identity kernel (`kernel.ts`), its `data/` directory, or its consolidation prompt appears on the site, in B-Bot's knowledge, or in this repo. Describe the kernel's function only. Tests check that the data files name none of those files and that nothing on The Clearing's page is sourced from them (`src/data/__tests__/data.spec.ts`), and that what B-Bot is given names none of them (`worker/__tests__/bbot-units.spec.ts`).
 - **Readable without JavaScript and without B-Bot.** Every fact B-Bot can give also exists on a normal page.
 - Prerendered pages (own title, meta description, Open Graph tags, sitemap); accessible (keyboard, contrast, alt text, `aria-live` for chat); fast.
 
