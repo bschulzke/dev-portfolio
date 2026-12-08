@@ -71,6 +71,15 @@ describe('projects', () => {
     expect(collectTodos(bbot).map((t) => t.path)).toContain('howIBuiltIt.aiWasWrong')
   })
 
+  it('feature the timer, B-Bot and Connect 4 on the home page, in that order', () => {
+    // B-Bot replaced The Clearing: one LLM project on Home, and the one visitors can try.
+    expect(projects.filter((p) => p.featured).map((p) => p.slug)).toEqual([
+      'loop-timer',
+      'b-bot',
+      'connect-4',
+    ])
+  })
+
   describe('Connect 4', () => {
     const c4 = allProjects.find((p) => p.slug === 'connect-4')!
 
