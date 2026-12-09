@@ -82,8 +82,8 @@
   --header-rule-width: 2px;
   --compact-header-name-size: 1rem;
   --compact-header-clearance: 3.5rem;
-  --bubble-radius: 1.1rem;
-  --bubble-tail-radius: 0.3rem;
+  --bubble-radius: 0.375rem;
+  --bubble-tail-radius: 0.125rem;
   --label-line-height: 1.4;
   /* Phone chat: title bar height, minimum touch target, tallest the composer grows. */
   --bar-height: 3rem;
@@ -106,8 +106,8 @@
     --color-bg: #16130f;
     --color-text: #ece5d8;
     --color-muted: #b5aa99;
-    --color-link: #f2a28f;
-    --color-accent: #f2a28f;
+    --color-link: #e46f6a;
+    --color-accent: #e46f6a;
     --color-focus: #8cb8f0;
     --color-error: #ff8f85;
     --color-rule: #3a332a;
@@ -126,7 +126,7 @@
     --shadow-raised: 0 1px 3px rgb(0 0 0 / 0.6);
     --shadow-panel: 0 3px 12px rgb(0 0 0 / 0.5);
 
-    --syntax-keyword: #f2a28f;
+    --syntax-keyword: #e46f6a;
     --syntax-string: #a8d5a2;
     --syntax-number: #e8c07a;
     --syntax-comment: #a0968a;
