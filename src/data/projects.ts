@@ -222,7 +222,7 @@ const clearing: Project = {
     'About 2,300 lines across 15 modules, plus tests.',
     'A hand-rolled tool-use loop against the Anthropic Messages API, with no agent framework, and nine tools.',
     'The $30 stop is enforced at the account level (prepaid credit), not in code. In code, the agent sees its month-to-date spend, remaining budget and context usage at every wake, and paces itself.',
-    'Spend is tracked per turn across input, cache-write, cache-read and output tokens plus web-search requests. Prompt caching is not enabled yet, so the cache classes are currently zero.',
+    'Spend is tracked per turn across input, cache-write, cache-read and output tokens plus web-search requests.',
     'Checkpoints are written atomically: a temp file, then a rename.',
     'Both instances run from one codebase, configured by environment. Tool definitions are built by a factory because their descriptions include per-deployment config.',
     'The repository is private, so this page describes the code rather than linking to it.',
@@ -663,7 +663,6 @@ function resolveWithinAllowedRoots(subPath: string): string | null {
   weaknesses: [
     'Discord delivery is at-least-once: if the process dies after a read but before the next checkpoint save, the same messages are delivered again on restart, and the agent sees them twice.',
     'The token estimator is a character-count heuristic.',
-    'Prompt caching isn’t enabled yet. The cost accounting already reads the cache counters, which stay at zero; turning caching on is likely the cheapest remaining cost saving.',
     'Unknown models still fall back silently to default pricing: the same shape as the billing bug.',
     'Test coverage is new: 53 tests in five test files cover checkpoint recovery, the startup guard, tool pairing and the Discord read cursor, and nothing else.',
   ],
