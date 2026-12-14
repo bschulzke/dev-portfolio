@@ -108,3 +108,13 @@ Headline naming the system property (not the category) → 2–3 sentence summar
 4. B-Bot backend with every protection in place and its acceptance checks passing (including the circuit breaker), then the UI.
 5. Connect 4 modernization (separate repo), then embed. Done.
 6. B-Bot mock mode (done), then custom domain, `workers_dev: false`, Search Console.
+
+<!-- proof-first:start -->
+## proof-first
+
+This project is built with proof-first. The developer approves plain-language criteria and the tests that prove them, not the code.
+
+- The protected files are listed in `proof-first.config.json`. Change one only when your task's role says you may.
+- Approval commits, the ones with a `Proof-Approved:` line, are the developer's alone. Never write, sign or amend one.
+- Never weaken a check to make it pass. If a check looks wrong, stop and say why.
+<!-- proof-first:end -->

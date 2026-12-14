@@ -1,0 +1,45 @@
+{
+  "tests": {
+    "command": "npm ci && npx vitest run --reporter=junit --outputFile=\"$PROOF_FIRST_JUNIT\""
+  },
+  "protectedPaths": [
+    ".github/",
+    ".claude/",
+    "CLAUDE.md",
+    "AGENTS.md",
+    "**/vitest.config.*",
+    "**/vitest.workspace.*",
+    "**/vite.config.*",
+    "**/jest.config.*",
+    "**/vitest.setup.*",
+    "**/jest.setup.*",
+    "**/setupTests.*"
+  ],
+  "exemptPaths": [
+    "docs/",
+    "**/*.md",
+    "proof-first.config.json",
+    ".github/workflows/proof-first.yml"
+  ],
+  "approvers": [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIaP4ZiW+bN7+4C0fdo1wu7RTURMbuU2gG/mJfCPB+rJ benschulzke@gmail.com"
+  ],
+  "gates": [
+    {
+      "name": "typecheck",
+      "command": "npm ci && npx tsc --noEmit"
+    },
+    {
+      "name": "lint",
+      "command": "npm ci && npx eslint ."
+    },
+    {
+      "name": "audit",
+      "command": "npm audit --audit-level=high"
+    },
+    {
+      "name": "secrets",
+      "command": "npx --yes secretlint@14 \"**/*\""
+    }
+  ]
+}

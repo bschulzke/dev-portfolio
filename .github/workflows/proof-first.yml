@@ -1,0 +1,35 @@
+name: proof-first
+
+# Runs proof-first's check on every pull request. Its findings fail the job.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: proof-first check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: bschulzke/proof-first
+          ref: 60623b1314408a130dcbbbc35f3c73555f315750
+          path: .proof-first
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Build proof-first
+        working-directory: .proof-first/cli
+        run: npm ci --ignore-scripts && npm run build
+      - name: Check
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node .proof-first/cli/dist/bin.js check --base "$PR_BASE" --head "$PR_HEAD"
