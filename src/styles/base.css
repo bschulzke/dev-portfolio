@@ -706,3 +706,51 @@ textarea:focus-visible,
     font-size: var(--label-size);
   }
 }
+
+/* Projects page: technology filter. */
+.tech-filter {
+  margin-bottom: var(--space-4);
+}
+
+.tech-filter-tags,
+.tech-filter-active {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.tech-tag,
+.tech-reset {
+  padding: 0.1em 0.6em;
+  font-family: var(--label-font);
+  font-size: var(--label-size);
+  color: var(--color-text);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+}
+
+.tech-tag[aria-pressed='true'] {
+  color: var(--color-button-text);
+  background: var(--color-button-bg);
+  border-color: var(--color-button-bg);
+}
+
+.tech-reset {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.tech-reset:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+  border-color: var(--color-rule);
+  opacity: 0.6;
+}
+
+.tech-filter-status {
+  color: var(--color-muted);
+}

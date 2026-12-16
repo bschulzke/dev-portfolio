@@ -9,6 +9,7 @@ withDefaults(defineProps<{ project: Project; headingLevel?: 2 | 3 }>(), { headin
   <article class="project-card">
     <component :is="`h${headingLevel}`">
       <RouterLink :to="projectPath(project.slug)">{{ project.name }}</RouterLink>
+      {{ ' ' }}
     </component>
     <p class="project-card__headline">{{ project.headline }}</p>
     <p>{{ project.summary }}</p>
